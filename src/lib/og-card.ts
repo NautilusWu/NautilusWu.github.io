@@ -1,6 +1,9 @@
 import satori, { type SatoriOptions } from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { profile } from '../data/site';
+import { axisOf, career } from './experience';
+import { colors } from './palette';
+import { bundles, followed, histogram, model, range, trace } from './paths';
 
 /* Fonts are imported as data URIs rather than read off disk. `import.meta.url`
    would point at the bundled chunk inside `dist/.prerender`, not at `src`, so
@@ -9,15 +12,16 @@ import { profile } from '../data/site';
 import inter400 from '../assets/fonts/inter-latin-400-normal.woff?inline';
 import inter500 from '../assets/fonts/inter-latin-500-normal.woff?inline';
 import inter600 from '../assets/fonts/inter-latin-600-normal.woff?inline';
-import mono400 from '../assets/fonts/jetbrains-mono-latin-400-normal.woff?inline';
 
 /**
- * Build-time Open Graph card rendering.
+ * Build-time Open Graph card rendering: the top of the page the link leads to,
+ * blue up to the axis and with the same figure beyond it.
  *
- * Satori takes a small subset of CSS (flexbox only — no grid, no floats, no
- * external images) plus real font buffers and returns SVG; resvg rasterises
- * that to PNG. Both run in the Node build, so no card is ever generated at
- * request time and there is no runtime dependency on either library.
+ * Satori lays out the type. It takes a small subset of CSS (flexbox only — no
+ * grid, no floats) plus real font buffers and returns SVG. The figures are SVG
+ * already, so they go in underneath as they are, and resvg rasterises the whole
+ * to PNG. All of it runs in the Node build: no card is ever generated at request
+ * time, and there is no runtime dependency on either library.
  *
  * The `.woff` files in `src/assets/fonts` exist purely for this: Satori cannot
  * read the `woff2` files the browser gets, and these are never served.
@@ -29,6 +33,11 @@ const decodeFont = (dataUri: string): Buffer =>
 
 const WIDTH = 1200;
 const HEIGHT = 630;
+const MARGIN = 64;
+/** Where the blue ends on a card with a figure. */
+const AXIS = 650;
+/** How far down a name stands, and the zero line of the figure beside it. */
+const ZERO = 338;
 
 /* Decoded once per build rather than once per card — there is one card per
    page, and each family is ~25 kB of base64 to unpack. */
@@ -36,30 +45,18 @@ const FONTS: SatoriOptions['fonts'] = [
   { name: 'Inter', data: decodeFont(inter400), weight: 400, style: 'normal' },
   { name: 'Inter', data: decodeFont(inter500), weight: 500, style: 'normal' },
   { name: 'Inter', data: decodeFont(inter600), weight: 600, style: 'normal' },
-  { name: 'JetBrains Mono', data: decodeFont(mono400), weight: 400, style: 'normal' },
 ];
-
-/* The dark band every page opens with, so a shared link looks like the site.
-   Duplicated as hex rather than imported from tokens.css: Satori has no CSS
-   custom-property support and no `oklch()` parser. These are the `.band`
-   values converted to sRGB — keep them in step with tokens.css. */
-const COLOR = {
-  band: '#101b17',
-  fg: '#f3f5ec',
-  fg2: '#becbc3',
-  fg3: '#a0afa7',
-  hair: '#293530',
-  lime: '#c6f18a',
-} as const;
 
 export interface CardInput {
   /** The large display line. */
   title: string;
-  /** Small mono label above the title — the section this page belongs to. */
+  /** What stands beside it. Without one the card is blue all over. */
+  figure?: 'paths' | 'career';
+  /** Small label above the title — the section this page belongs to. */
   kind?: string;
   /** One line of supporting copy under the title. */
   subtitle?: string;
-  /** Mono chips along the bottom edge. */
+  /** Labels along the bottom edge. */
   tags?: readonly string[];
 }
 
@@ -69,168 +66,204 @@ type Node = {
   props: Record<string, unknown> & { children?: Node | Node[] | string };
 };
 
-const el = (
-  type: string,
-  style: Record<string, unknown>,
-  children?: Node | Node[] | string,
-): Node => ({ type, props: { style, children } });
+const el = (style: Record<string, unknown>, children?: Node | Node[] | string): Node => ({
+  type: 'div',
+  props: { style: { display: 'flex', ...style }, children },
+});
 
-function card({ title, kind, subtitle, tags = [] }: CardInput): Node {
-  // Long titles need to step down a size or they overflow the card.
-  const titleSize = title.length > 74 ? 56 : title.length > 46 ? 66 : 78;
+const { onField } = colors;
+
+function layout({ title, figure, kind, subtitle, tags = [] }: CardInput): Node {
+  /* A name beside a figure fills the blue to its edge. Other titles step down a
+     size as they get longer, or they would overflow the card. */
+  const size = figure
+    ? 110
+    : title.length > 74
+      ? 62
+      : title.length > 46
+        ? 74
+        : title.length > 24
+          ? 92
+          : 112;
 
   return el(
-    'div',
     {
       width: '100%',
       height: '100%',
-      display: 'flex',
       flexDirection: 'column',
-      justifyContent: 'space-between',
-      padding: '64px 72px',
-      backgroundColor: COLOR.band,
+      padding: `${MARGIN - 8}px ${MARGIN}px`,
       fontFamily: 'Inter',
+      color: onField.fg,
     },
     [
-      /* — Top row: section label, and the site's own mark — */
-      el('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [
+      /* — The site's own header: its mark, and whose site it is — */
+      el({ alignItems: 'center' }, [
         el(
-          'div',
           {
-            display: 'flex',
-            alignItems: 'center',
-            fontFamily: 'JetBrains Mono',
-            fontSize: 21,
-            letterSpacing: '0.22em',
-            textTransform: 'uppercase',
-            color: COLOR.fg3,
-          },
-          kind ?? 'Portfolio',
-        ),
-        el(
-          'div',
-          {
-            display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: 58,
-            height: 58,
-            // The header's monogram tile, inverted for the dark ground.
-            borderRadius: 14,
-            backgroundColor: COLOR.fg,
-            fontFamily: 'JetBrains Mono',
-            fontSize: 20,
-            color: COLOR.band,
+            width: 56,
+            height: 56,
+            borderRadius: 6,
+            backgroundColor: '#fff',
+            fontSize: 22,
+            fontWeight: 600,
+            letterSpacing: '-0.01em',
+            color: colors.light.field,
           },
           profile.name
             .split(' ')
             .map((part) => part[0])
             .join(''),
         ),
-      ]),
-
-      /* — Middle: the headline — */
-      el('div', { display: 'flex', flexDirection: 'column' }, [
-        // The lime mark the site's titles end with, as a bar Satori can draw.
-        el('div', {
-          display: 'flex',
-          width: 64,
-          height: 6,
-          borderRadius: 3,
-          backgroundColor: COLOR.lime,
-          marginBottom: 30,
-        }),
-        el(
-          'div',
-          {
-            display: 'flex',
-            fontWeight: 600,
-            fontSize: titleSize,
-            lineHeight: 1.05,
-            letterSpacing: '-0.045em',
-            color: COLOR.fg,
-            // Satori has no `text-wrap`, so cap the box and let it wrap.
-            maxWidth: 940,
-          },
-          title,
-        ),
-        ...(subtitle
-          ? [
-              el(
-                'div',
-                {
-                  display: 'flex',
-                  marginTop: 22,
-                  fontSize: 27,
-                  lineHeight: 1.45,
-                  color: COLOR.fg2,
-                  maxWidth: 820,
-                },
-                subtitle,
-              ),
-            ]
-          : []),
-      ]),
-
-      /* — Bottom: attribution rule, then tags — */
-      el('div', { display: 'flex', flexDirection: 'column' }, [
-        el('div', {
-          display: 'flex',
-          height: 1,
-          width: '100%',
-          backgroundColor: COLOR.hair,
-          marginBottom: 26,
-        }),
-        el('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [
-          el('div', { display: 'flex', alignItems: 'center' }, [
-            el(
-              'div',
-              { display: 'flex', fontSize: 26, fontWeight: 600, color: COLOR.fg },
-              profile.name,
-            ),
-            el('div', {
-              display: 'flex',
-              width: 5,
-              height: 5,
-              borderRadius: 5,
-              backgroundColor: COLOR.lime,
-              margin: '0 18px',
-            }),
-            el('div', { display: 'flex', fontSize: 24, color: COLOR.fg3 }, profile.affiliation),
-          ]),
-          el(
-            'div',
-            { display: 'flex', alignItems: 'center' },
-            tags.slice(0, 3).map((tag) =>
-              el(
-                'div',
-                {
-                  display: 'flex',
-                  marginLeft: 10,
-                  // The site's square tags, not pills.
-                  padding: '7px 14px',
-                  borderRadius: 6,
-                  border: `1px solid ${COLOR.hair}`,
-                  fontFamily: 'JetBrains Mono',
-                  fontSize: 19,
-                  color: COLOR.fg2,
-                },
-                tag,
-              ),
-            ),
-          ),
+        el({ flexDirection: 'column', marginLeft: 16 }, [
+          el({ fontSize: 24, fontWeight: 600, letterSpacing: '-0.018em' }, profile.name),
+          el({ marginTop: 1, fontSize: 19, color: onField.soft }, profile.affiliation),
         ]),
       ]),
+
+      /* — The page's: down to the zero line, and what stands under it — */
+      el(
+        {
+          position: 'absolute',
+          left: MARGIN,
+          bottom: figure ? HEIGHT - ZERO : 210,
+          width: figure ? AXIS - MARGIN : 1010,
+          flexDirection: 'column',
+        },
+        [
+          ...(kind ? [el({ marginBottom: 14, fontSize: 23, color: onField.soft }, kind)] : []),
+          el(
+            {
+              /* The stem of the first letter in line with the text around it,
+                 and the letters down on the line: what is left of the line box
+                 below the baseline, in Inter. */
+              marginLeft: size * -0.05,
+              marginBottom: size * -0.137,
+              fontSize: size,
+              fontWeight: 600,
+              lineHeight: 1,
+              letterSpacing: '-0.052em',
+              whiteSpace: figure ? 'nowrap' : 'normal',
+            },
+            title,
+          ),
+        ],
+      ),
+      el(
+        {
+          position: 'absolute',
+          left: MARGIN,
+          top: figure ? ZERO + 34 : HEIGHT - 176,
+          width: figure ? AXIS - MARGIN - 56 : 860,
+          flexDirection: 'column',
+        },
+        [
+          ...(subtitle
+            ? [
+                el(
+                  {
+                    fontSize: 22,
+                    lineHeight: 1.5,
+                    color: onField.soft,
+                    // Satori only clamps a block, not a flex box.
+                    display: 'block',
+                    lineClamp: figure ? 5 : 2,
+                  },
+                  subtitle,
+                ),
+              ]
+            : []),
+          ...(tags.length && !figure
+            ? [el({ marginTop: 22, fontSize: 20, fontWeight: 500 }, tags.slice(0, 3).join('  /  '))]
+            : []),
+        ],
+      ),
     ],
   );
 }
 
+const { bg, ink, mark, fg, field } = colors.light;
+
+/** The home page's figure, on the zero line that the name stands on. */
+function paths(): string {
+  const right = WIDTH - MARGIN - 70;
+  const top = 84;
+  const across = (right - AXIS) / model.days;
+  /* Tenths of a percent to pixels, from the line up to the top of the plot. */
+  const up = (ZERO - top) / (range.top * 10);
+  const y = (percent: number) => ZERO - percent * 10 * up;
+  const end = y((followed.at(-1) ?? 0) / 10);
+  const place = `transform="translate(${AXIS} ${ZERO}) scale(${across} ${up})" vector-effect="non-scaling-stroke"`;
+
+  const levels = [60, 40, 20, -20, -40].map(
+    (r) => `<path stroke="${fg}" stroke-opacity=".13" d="M${AXIS} ${y(r)}H${right}"/>`,
+  );
+  const lines = bundles(64, 8, 41).map(
+    (d) => `<path stroke="${ink}" stroke-opacity=".36" stroke-width="1.1" ${place} d="${d}"/>`,
+  );
+  const spread = histogram(20000, 7).map(
+    ({ from, to, share }) =>
+      `<path fill="${ink}" fill-opacity=".36" d="M${right + 9} ${y(to) + 0.8}h${share * 60}V${y(from) - 0.8}h${share * -60}z"/>`,
+  );
+
+  return [
+    `<path stroke="#fff" stroke-opacity=".5" d="M0 ${ZERO}H${AXIS}"/>`,
+    `<path stroke="${fg}" stroke-opacity=".42" d="M${AXIS} ${ZERO}H${right}"/>`,
+    ...levels,
+    ...lines,
+    `<path stroke="${bg}" stroke-opacity=".7" stroke-width="7" ${place} d="${trace(followed)}"/>`,
+    `<path stroke="${mark}" stroke-width="3" ${place} d="${trace(followed)}"/>`,
+    ...spread,
+    `<g stroke="${mark}" stroke-width="16" stroke-linecap="round"><path d="M${AXIS} ${ZERO}h0"/><path stroke="${bg}" stroke-width="20" d="M${right} ${end}h0"/><path stroke-width="14" d="M${right} ${end}h0"/></g>`,
+  ].join('');
+}
+
+/** The resume's: everything on it that has dates, against time. */
+function timeline(): string {
+  const { years, today, place } = axisOf(career);
+  const left = AXIS + 48;
+  const right = WIDTH - MARGIN;
+  const top = 84;
+  const row = (HEIGHT - 2 * top) / career.length;
+  const x = (percent: string) => left + (parseFloat(percent) / 100) * (right - left);
+
+  return [
+    ...years.map(
+      ({ left: at }) =>
+        `<path stroke="${fg}" stroke-opacity=".13" d="M${x(at)} ${top - 24}V${HEIGHT - top + 24}"/>`,
+    ),
+    ...career.map((item, i) => {
+      const [from, to] = (place(item).style.match(/[\d.]+%/g) ?? []).map(x);
+      const isStudy = item.kind === 'education';
+      const thick = isStudy ? 30 : 14;
+      return `<path fill="${ink}" fill-opacity="${isStudy ? 0.16 : 1}" d="M${from} ${top + (i + 0.5) * row - thick / 2}H${to}v${thick}H${from}z"/>`;
+    }),
+    `<path stroke="${mark}" stroke-width="3" d="M${x(today)} ${top - 24}V${HEIGHT - top + 24}"/>`,
+  ].join('');
+}
+
+/** Without a figure the title still stands on a line, and the line on a point. */
+function line(): string {
+  const y = HEIGHT - 210;
+  return `<path stroke="#fff" stroke-opacity=".5" d="M0 ${y}H${WIDTH - MARGIN}"/><path stroke="${onField.mark}" stroke-width="16" stroke-linecap="round" d="M${WIDTH - MARGIN} ${y}h0"/>`;
+}
+
 export async function renderCard(input: CardInput): Promise<Uint8Array<ArrayBuffer>> {
-  const svg = await satori(card(input) as never, {
+  const type = await satori(layout(input) as never, {
     width: WIDTH,
     height: HEIGHT,
     fonts: FONTS,
   });
+
+  const artwork = [
+    `<path fill="${bg}" d="M0 0h${WIDTH}v${HEIGHT}H0z"/>`,
+    `<path fill="${field}" d="M0 0h${input.figure ? AXIS : WIDTH}v${HEIGHT}H0z"/>`,
+    `<g fill="none" stroke-linejoin="round">`,
+    input.figure === 'paths' ? paths() : input.figure === 'career' ? timeline() : line(),
+    '</g>',
+  ].join('');
+  const svg = type.replace(/^<svg[^>]*>/, (tag) => tag + artwork);
 
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: WIDTH } }).render().asPng();
 

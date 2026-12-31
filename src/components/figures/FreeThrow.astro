@@ -1,0 +1,44 @@
+---
+import { freeThrows, polyline, type Point } from '../../lib/figures';
+
+/** Basketball: the ways to make a free throw, and the one that takes least. */
+const throws = freeThrows([43, 47, 57, 62, 67]);
+
+/* 54 units to the metre, measured from where the ball is let go. */
+const scale = 54;
+const place = ([x, y]: Point): Point => [38 + x * scale, 160 - y * scale];
+const path = (points: readonly Point[]) => polyline(points.map(place));
+
+const [x0, y0] = place([0, 0]);
+const [rimX, rimY] = place([throws.reach, throws.rise]);
+/* A rim is 0.457 m across, and stands 0.15 m off the board. */
+const rim = (0.457 / 2) * scale;
+const board = rimX + rim + 0.15 * scale;
+
+/* The angle, as an arc from the horizontal to the way the ball leaves. */
+const angle = (throws.easiest * Math.PI) / 180;
+const radius = 30;
+const turned: Point = [x0 + radius * Math.cos(angle), y0 - radius * Math.sin(angle)];
+---
+
+<svg class="figure-art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+  <path class="f-axis" d={`M${x0} ${y0}h52`}></path>
+  <path
+    class="f-axis"
+    d={`M${x0 + radius} ${y0}A${radius} ${radius} 0 0 0 ${turned[0].toFixed(1)} ${turned[1].toFixed(1)}`}
+  ></path>
+  <path class="f-soft" d={throws.others.map(path).join('')}></path>
+  <path
+    class="f-line"
+    d={`M${(rimX - rim).toFixed(1)} ${rimY.toFixed(1)}h${(rim * 2).toFixed(1)}`}
+  ></path>
+  <path
+    class="f-line"
+    d={`M${board.toFixed(1)} ${(rimY + 0.15 * scale).toFixed(1)}v${(-1.07 * scale).toFixed(1)}`}
+  ></path>
+  <path class="f-mark" d={path(throws.best)}></path>
+  <path class="f-dot" d={`M${x0} ${y0}h0`}></path>
+  <text class="f-text" x={x0 + 38} y={y0 - 9}>
+    {throws.easiest.toFixed(1)}°
+  </text>
+</svg>

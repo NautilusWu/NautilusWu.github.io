@@ -1,0 +1,22 @@
+---
+import { sweep } from '../../lib/figures';
+
+/** Cooking: one line is one attempt, and the marked one is dinner. */
+const ingredients = ['salt', 'fat', 'acid', 'heat', 'time'];
+const { axes, others, best } = sweep(268, 128, ingredients.length);
+---
+
+<svg class="figure-art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+  <g transform="translate(26 28)">
+    <path class="f-soft" d={others.join('')}></path>
+    {axes.map((x, i) => (
+      <>
+        <path class="f-axis" d={`M${x} 0V128`} />
+        <text class="f-text" x={x} y="148" text-anchor="middle">
+          {ingredients[i]}
+        </text>
+      </>
+    ))}
+    <path class="f-mark" d={best}></path>
+  </g>
+</svg>

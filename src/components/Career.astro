@@ -1,0 +1,34 @@
+---
+import { axisOf, career } from '../lib/experience';
+
+/**
+ * The whole resume on one time axis, beside its title: study as the pale ground,
+ * and on it everything that was done meanwhile. Each name stands on whichever
+ * side of its bar has room. Everything in it is written out further down the
+ * page, so it is not read out twice.
+ */
+const { years, today, place } = axisOf(career);
+---
+
+<div class="career" aria-hidden="true" style={`--today:${today}`}>
+  <div class="career-years">
+    {years.map(({ year, left }) => (
+      <span style={`left:${left}`}>
+        <i>{Math.floor(year / 100)}</i>
+        <b>{year % 100}</b>
+      </span>
+    ))}
+  </div>
+
+  {career.map((item, i) => {
+    const { style, side } = place(item);
+    return (
+      <div class="career-row" data-kind={item.kind} data-side={side} style={`${style};--row:${i}`}>
+        <span class="career-bar" />
+        <span class="career-name">{item.name}</span>
+      </div>
+    );
+  })}
+
+  <span class="career-today"></span>
+</div>

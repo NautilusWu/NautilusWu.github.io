@@ -10,8 +10,10 @@ const year = new Date().getFullYear();
     <div class="footer-top">
       <div>
         <p class="footer-sig">{profile.name}</p>
-        <p style="margin:0;max-width:32ch">
-          {profile.affiliation} · {profile.location}
+        <p style="margin:0">
+          {/* Where it has to break, it breaks between the two, after the dot. */}
+          <span style="white-space:nowrap">{profile.affiliation} ·</span>{' '}
+          <span style="white-space:nowrap">{profile.location}</span>
         </p>
         <p style="margin-top:0.9em">
           <a class="link-arrow" href={`mailto:${contact.email}`}>

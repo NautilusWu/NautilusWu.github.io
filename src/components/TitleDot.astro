@@ -1,0 +1,20 @@
+---
+/**
+ * The full stop a title ends in.
+ *
+ * What is seen is the `<i>`, a gold disc on the baseline: the one that is on the
+ * home page is also where the figure beside it starts, and has to be exactly
+ * there. The character itself stays in the page, unseen, for copying and for
+ * wherever drawn backgrounds are left out.
+ */
+interface Props {
+  /** On a title whose full stop is only decoration. */
+  silent?: boolean;
+}
+
+const { silent = false } = Astro.props;
+---
+
+<span class="title-dot" aria-hidden={silent ? 'true' : undefined}>
+  <i></i>.
+</span>

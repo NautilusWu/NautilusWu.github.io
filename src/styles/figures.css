@@ -1,0 +1,588 @@
+/* ==========================================================================
+   Figures — everything that is plotted
+   --------------------------------------------------------------------------
+   One set of marks for all of them. Blue is data, faint where there is a lot of
+   it; gold is the one thing the figure is about; grids and axes are hairlines.
+   Lines keep their weight whatever a figure is stretched to.
+   ========================================================================== */
+
+/* — A year of prices (Fan.astro) ——————————————————————————————— */
+
+.fan {
+  --plot-h: clamp(15rem, 64vw, 26rem);
+  --spread-w: 3.6rem;
+  --returns-w: 3.6rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--spread-w) var(--returns-w);
+  grid-template-rows: var(--plot-h) auto auto;
+  font-family: var(--face-mono);
+  font-size: var(--label);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-3);
+}
+
+.fan-plot {
+  position: relative;
+  /* A finger can run along the days, and still scroll the page. */
+  touch-action: pan-y;
+}
+
+.fan.is-gap {
+  grid-template: var(--plot-h) / minmax(0, 1fr);
+}
+
+.fan-level {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--hair);
+}
+
+.fan-level.is-zero {
+  background: var(--hair-3);
+}
+
+/* Both drawings are positioned in a box that has the height of the plot. As a
+   grid item with `height: 100%` the second one came out taller than its row in
+   Safari, and its bars no longer stood at the values they are for. */
+.fan-paths,
+.fan-spread svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fan-paths {
+  overflow: visible;
+}
+
+.fan-paths path {
+  fill: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.fan-line {
+  stroke: var(--ink-soft);
+  stroke-width: 0.9;
+}
+
+/* A little of the ground on either side, so that the path that is followed is
+   not lost among the ones it crosses. */
+.fan-halo {
+  stroke: var(--bg);
+  stroke-width: 5.5;
+  stroke-opacity: 0.7;
+}
+
+.fan-followed {
+  stroke: var(--mark);
+  stroke-width: 2.25;
+}
+
+.fan-start,
+.fan-end {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+
+.fan-end {
+  left: 100%;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.fan-end.is-open {
+  border: 2.25px solid var(--mark);
+  background: var(--bg);
+}
+
+.fan-spread {
+  position: relative;
+  margin-left: 0.6rem;
+}
+
+.fan-spread path {
+  fill: var(--ink-soft);
+}
+
+.fan-returns {
+  position: relative;
+}
+
+.fan-returns > * {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+
+/* The last value, marked on the axis the way a price chart does it. */
+.fan-returns > b {
+  padding: 0.42em 0.5em;
+  border-radius: var(--radius-sm);
+  background: var(--mark);
+  font-weight: 600;
+  color: var(--mark-fg);
+}
+
+/* From the end of the path to its value, across the spread. */
+.fan-returns > b::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: calc(var(--spread-w) + var(--returns-w) - 100% - 0.35rem);
+  height: 1px;
+  background: var(--mark);
+}
+
+.fan-days {
+  position: relative;
+  grid-column: 1;
+  height: 1.9rem;
+  border-top: 1px solid var(--hair-2);
+}
+
+.fan-days span {
+  position: absolute;
+  top: 0.75rem;
+  transform: translateX(-50%);
+}
+
+.fan-days span::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  width: 1px;
+  height: 0.35rem;
+  background: var(--hair-3);
+}
+
+.fan-days span:first-child {
+  transform: none;
+}
+
+.fan-days span:first-child::before {
+  left: 0;
+}
+
+/* What scripts/fan.ts adds: the day that is pointed at, as a line, with the
+   middle and the edges of the spread by then. */
+.fan-lead,
+.fan-cursor,
+.fan-day {
+  position: absolute;
+  pointer-events: none;
+}
+
+.fan-lead {
+  right: -0.35rem;
+  height: 1px;
+  background: var(--mark);
+}
+
+.fan-cursor {
+  inset-block: 0;
+  width: 1px;
+  background: var(--fg-3);
+}
+
+.fan-reading {
+  position: absolute;
+  left: 0.75rem;
+  padding: 0.35em 0.5em;
+  border-radius: var(--radius-xs);
+  background: color-mix(in oklab, var(--bg) 86%, transparent);
+  white-space: pre;
+  color: var(--fg);
+  transform: translateY(-50%);
+}
+
+.fan-reading::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(-0.75rem - 4px);
+  width: 9px;
+  height: 2px;
+  background: var(--fg);
+}
+
+.fan-cursor[data-side='left'] .fan-reading {
+  right: 0.75rem;
+  left: auto;
+}
+
+.fan-cursor[data-side='left'] .fan-reading::before {
+  right: calc(-0.75rem - 4px);
+  left: auto;
+}
+
+.fan-days .fan-day {
+  top: 0.35rem;
+  padding: 0.4em 0.55em;
+  border-radius: var(--radius-xs);
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.fan-days .fan-day::before {
+  content: none;
+}
+
+.fan:not([data-reading]) :is(.fan-cursor, .fan-day) {
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .js [data-fan] .fan-plot {
+    cursor: crosshair;
+  }
+}
+
+.fan-note {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem 1.5rem;
+  margin: 1.1rem 0 0;
+}
+
+/* Set as mathematics is: variables in italic, numbers and brackets upright. */
+.formula {
+  font-family: var(--face-serif);
+  font-size: 1.05rem;
+  font-variant-numeric: normal;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--fg-2);
+}
+
+.fan-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* As tall as the line it is in, and larger to the touch than it looks. */
+.fan-again {
+  position: relative;
+  display: none;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  font-size: 1rem;
+  line-height: 0;
+  color: var(--fg-2);
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease);
+}
+
+.js .fan-again {
+  display: block;
+  margin: -0.3rem;
+  margin-left: 0;
+}
+
+.fan-again::after {
+  content: '';
+  position: absolute;
+  inset: -0.6rem;
+}
+
+.fan-again svg {
+  transition: transform var(--dur-3) var(--ease);
+}
+
+.fan-again:hover {
+  color: var(--accent);
+}
+
+.fan-again:hover svg {
+  transform: rotate(60deg);
+}
+
+.fan-again:active svg {
+  transform: rotate(180deg);
+}
+
+/* — The resume on a time axis (Career.astro) ———————————————————— */
+
+.career {
+  position: relative;
+  container: career / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: 2.4rem;
+}
+
+.career-years {
+  position: absolute;
+  inset: 0;
+  font-family: var(--face-mono);
+  font-size: var(--label);
+  line-height: 1;
+  color: var(--fg-3);
+}
+
+.career-years span {
+  position: absolute;
+  inset-block: 0;
+  padding-left: 0.55em;
+  border-left: 1px solid var(--hair);
+}
+
+.career-years :is(i, b) {
+  font: inherit;
+}
+
+.career-row {
+  position: relative;
+  flex: 1 1 2.5rem;
+}
+
+.career-bar {
+  position: absolute;
+  top: 50%;
+  left: var(--from);
+  right: calc(100% - var(--to));
+  height: 0.7rem;
+  margin-top: -0.35rem;
+  background: var(--ink);
+}
+
+/* The part that is still ahead is only outlined. */
+.career-row[data-kind='education'] .career-bar {
+  height: 1.6rem;
+  margin-top: -0.8rem;
+  background: linear-gradient(90deg, var(--ink-wash) var(--done, 100%), transparent 0);
+  box-shadow: inset 0 0 0 1px var(--ink-wash);
+}
+
+.career-name {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+/* So that no line of the grid runs through a name. */
+.career-name::before {
+  content: '';
+  position: absolute;
+  inset: 0 -0.4rem;
+  z-index: -1;
+  background: var(--bg);
+}
+
+.career-row[data-side='left'] .career-name {
+  right: calc(100% - var(--from) + 0.75rem);
+}
+
+.career-row[data-side='right'] .career-name {
+  left: calc(var(--to) + 0.75rem);
+}
+
+.career-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--today);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--mark);
+}
+
+.career-today::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+/* Where a name has no room beside its bar, it goes on top. That depends on the
+   figure, not on the screen: next to the blue it can be as narrow as on a phone. */
+@container career (max-width: 33rem) {
+  .career-row {
+    flex-basis: 2.9rem;
+  }
+
+  .career-row .career-bar,
+  .career-row[data-kind='education'] .career-bar {
+    top: auto;
+    bottom: 0.4rem;
+    height: 0.6rem;
+    margin: 0;
+  }
+
+  .career-row .career-name {
+    top: 0.15rem;
+    isolation: isolate;
+    transform: none;
+    font-size: 0.8rem;
+  }
+
+  /* Up to the end of its bar, or to today, whichever comes first. */
+  .career-row[data-side='left'] .career-name {
+    right: calc(100% - min(var(--to), var(--today) - 0.6rem));
+  }
+
+  .career-row[data-side='right'] .career-name {
+    left: var(--from);
+  }
+
+  /* ’21, for want of room. */
+  .career-years i {
+    display: none;
+  }
+
+  .career-years i + b::before {
+    content: '’';
+  }
+}
+
+/* — The small ones (components/figures) ————————————————————————— */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(2.5rem, 4vw, 3rem) clamp(1.5rem, 2.6vw, 2.25rem);
+}
+
+.figure-frame {
+  margin-bottom: 1.5rem;
+  background: var(--bg-sunk);
+}
+
+.figure-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.figure-art path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: butt;
+}
+
+.figure-art .f-grid {
+  stroke: var(--hair);
+}
+
+.figure-art .f-axis {
+  stroke: var(--hair-3);
+}
+
+.figure-art .f-soft {
+  stroke: var(--ink-soft);
+  stroke-width: 1.1;
+}
+
+.figure-art .f-line {
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+
+.figure-art .f-line.is-thin {
+  stroke-width: 1.3;
+}
+
+.figure-art .f-line.is-back {
+  stroke-dasharray: 3.5 3;
+}
+
+.figure-art .f-mark {
+  stroke: var(--mark);
+  stroke-width: 2.2;
+}
+
+.figure-art .f-dot {
+  stroke: var(--mark);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.figure-art .f-fill {
+  fill: var(--ink);
+}
+
+.figure-art .f-fill-mark {
+  fill: var(--mark);
+}
+
+.f-text {
+  font-family: var(--face-mono);
+  font-size: 9.5px;
+  fill: var(--fg-3);
+}
+
+.figure-card h3 {
+  margin-bottom: 0.6rem;
+  font-size: clamp(1.25rem, 1.6vw, 1.45rem);
+  font-weight: 600;
+  letter-spacing: -0.022em;
+}
+
+.figure-number {
+  display: block;
+  margin-bottom: 0.7rem;
+  font-family: var(--face-mono);
+  font-size: var(--label);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--fg-3);
+}
+
+.figure-card p {
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+
+.figure-card .figure-tools {
+  margin-top: 1rem;
+  font-family: var(--face-mono);
+  font-size: var(--label);
+  color: var(--fg-3);
+}
+
+@media (max-width: 56rem) {
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 34rem) and (max-width: 56rem) {
+  .figure-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 1.75rem;
+  }
+
+  .figure-frame {
+    grid-row: 1 / -1;
+    align-self: start;
+    margin: 0;
+  }
+}

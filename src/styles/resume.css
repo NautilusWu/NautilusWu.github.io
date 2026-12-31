@@ -1,0 +1,137 @@
+/* ==========================================================================
+   Resume — the pieces no other page has
+   ========================================================================== */
+
+/* Only on paper, where the button above it is left out. */
+.resume-print-contact {
+  display: none;
+}
+
+/* — Education ———————————————————————————————————————————————— */
+
+.schools {
+  display: grid;
+  grid-template-columns: calc(var(--axis) * 100%) minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.school {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.1rem, 2vw, 1.75rem);
+  margin: 0;
+  padding-right: 1.5rem;
+}
+
+/* On a white disc: one of the two seals is fine blue line work on nothing, and
+   would be lost on a dark ground. */
+.school-seal {
+  width: clamp(4.25rem, 6.6vw, 5.75rem);
+  height: auto;
+  flex: none;
+  border-radius: 50%;
+  background: #fff;
+}
+
+:root[data-theme='dark'] .school-seal {
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.school strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: clamp(1.4rem, 1.95vw, 1.7rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.026em;
+  color: var(--fg);
+}
+
+.school-meta {
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--fg-2);
+}
+
+@media (max-width: 46rem) {
+  .schools {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+}
+
+/* — Honours ————————————————————————————————————————————————— */
+
+.honours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.honours li {
+  display: grid;
+  grid-template-columns: calc(var(--axis) * 100%) minmax(0, 1fr);
+  align-items: baseline;
+  margin: 0;
+  padding-block: 1.4rem 0;
+  border-top: 1px solid var(--hair-2);
+  color: var(--fg-2);
+}
+
+.honours strong {
+  font-size: clamp(1.4rem, 1.95vw, 1.7rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.026em;
+  color: var(--fg);
+}
+
+@media (max-width: 46rem) {
+  .honours li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+}
+
+/* — Methods and tools ————————————————————————————————————————— */
+
+.toolkit {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2.5rem clamp(1.25rem, 2.6vw, 2.25rem);
+}
+
+.toolkit-group {
+  padding-top: 1rem;
+  border-top: 1px solid var(--hair-2);
+}
+
+.toolkit-group h3 {
+  margin-bottom: 1.1rem;
+  font-size: var(--step--1);
+  font-weight: 450;
+  letter-spacing: 0;
+  color: var(--fg-3);
+}
+
+.toolkit-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toolkit-group li {
+  margin: 0;
+  font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: -0.016em;
+}
+
+@media (max-width: 56rem) {
+  .toolkit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

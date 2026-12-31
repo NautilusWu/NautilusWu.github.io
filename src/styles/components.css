@@ -6,86 +6,113 @@
    Header
    -------------------------------------------------------------------------- */
 
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-header);
-  background: color-mix(in oklab, var(--bg) 78%, transparent);
-  /* Blur radius kept modest and the saturate() dropped: this is re-computed
-     on every scroll frame, and a wide radius over a full-width sticky bar is
-     one of the few things on this page that can cost a weak GPU real time.
+/* At the top of a page the header has no ground of its own: it lies on the
+   opening, the brand on the blue and the links beyond the axis. As soon as
+   anything has scrolled beneath it, it takes the same two colours itself, and
+   once the blue has gone, the page's.
 
-     No `-webkit-backdrop-filter` companion here, or anywhere else in this
-     file. Declaring both by hand does not work: the build's CSS pipeline
-     treats the pair as one logical property and keeps whichever is declared
-     last, which silently dropped the unprefixed form from the output — and
-     Firefox has only ever supported the unprefixed spelling. Unprefixed alone
-     covers Chrome 76+, Firefox 103+, and Safari 15.4+; older Safari keeps the
-     translucent background and just misses the blur, which is a degradation
-     nobody will notice. The translucency itself is the `background` above, so
-     the text stays legible either way. */
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid transparent;
-  transition:
-    border-color var(--dur-2) var(--ease),
-    background var(--dur-2) var(--ease);
+   Solid, on purpose. A translucent bar shows whatever passes under it, and on
+   this page that is a hard edge between blue and white. It would also cost a
+   full-width `backdrop-filter` on every frame of every scroll.
+
+   It sticks only once scripts/chrome.ts is there to give it that ground
+   (`data-bound`). Without the script it scrolls away with the page, rather than
+   ending up as text lying on top of other text.
+
+   `data-on-band` re-points the colour tokens (see tokens.css), hence the
+   `color` here: without it the brand would inherit the page's. */
+.site-header {
+  --inner: min(var(--shell), 100% - var(--gutter) * 2);
+
+  position: relative;
+  z-index: var(--z-header);
+  color: var(--fg);
 }
 
-/* The rule only appears once you've actually scrolled — at rest the header
-   dissolves into the hero. */
+.site-header[data-bound] {
+  position: sticky;
+  top: 0;
+}
+
 .site-header[data-stuck] {
-  border-bottom-color: var(--hair);
-  background: color-mix(in oklab, var(--bg) 88%, transparent);
+  background: var(--bg);
+  box-shadow: 0 1px var(--hair);
+}
+
+.site-header[data-stuck][data-on-band] {
+  background: var(--field);
+  box-shadow: none;
+}
+
+@media (min-width: 60rem) {
+  :root[data-opening='split'] .site-header[data-stuck][data-on-band] {
+    background: linear-gradient(
+      90deg,
+      var(--field) calc((100% - var(--inner)) / 2 + var(--inner) * var(--axis)),
+      var(--page-bg) 0
+    );
+  }
+
+  /* Beyond the axis the page is what it is everywhere else. */
+  :root[data-opening='split'] .site-header[data-on-band] .nav {
+    --fg: var(--page-fg);
+    --fg-2: var(--page-fg-2);
+    --hair: var(--page-hair);
+    --hair-2: var(--page-hair-2);
+    --hair-3: var(--page-hair-3);
+    --mark: var(--page-mark);
+    color: var(--fg);
+  }
 }
 
 .header-inner {
-  min-height: 5rem;
+  min-height: var(--header-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-s);
 }
 
-/* — Scroll progress: a 2px accent line welded to the header's bottom edge.
-     Driven by a scroll-linked animation where supported, by rAF otherwise. — */
+/* — Scroll progress ————————————————————————————————————————
+   A gold line along the lower edge of the header, as long as the part of the
+   page that has gone by. A plain `transform`, which a scroll timeline can run
+   without the main thread; `scripts/chrome.ts` sets `--progress` where there is
+   none. */
 .scroll-progress {
   position: absolute;
-  left: 0;
-  bottom: -1px;
+  inset: auto 0 -1px;
   height: 2px;
-  width: 100%;
-  transform-origin: 0 50%;
+  background: var(--page-mark);
   transform: scaleX(var(--progress, 0));
-  background: linear-gradient(to right, var(--accent), var(--warm));
+  transform-origin: 0 50%;
   pointer-events: none;
 }
 
 /* Longhands, not the `animation` shorthand, and this is not a style choice.
    `animation-timeline` is not a component of the shorthand — the shorthand
-   only *resets* it — but the CSS minifier folded
-   `animation: progress-grow linear both` plus `animation-timeline: scroll(...)`
-   into a single `animation: linear both progress-grow scroll(root)`. That
-   declaration is invalid, so the browser dropped all of it and the bar never
-   animated in a production build, while working fine unminified. Longhands
-   survive. Verify against `dist/`, not this file.
+   only *resets* it — but the CSS minifier folded the two into a single
+   `animation: linear both progress scroll(root)`. That declaration is
+   invalid, so the browser dropped all of it and the bar never animated in a
+   production build, while working fine unminified. Longhands survive. Verify
+   against `dist/`, not this file.
 
    `animation-duration: auto` is what makes the animation span the whole scroll
    range; a real duration would finish it in the first few pixels. */
 @supports (animation-timeline: scroll()) {
   .scroll-progress {
-    animation-name: progress-grow;
+    animation-name: progress;
     animation-duration: auto;
     animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: scroll(root block);
   }
 
-  @keyframes progress-grow {
+  @keyframes progress {
     from {
       transform: scaleX(0);
     }
     to {
-      transform: scaleX(1);
+      transform: none;
     }
   }
 }
@@ -104,45 +131,24 @@
   color: inherit;
 }
 
-/* An ink tile with the initials; a lime outline grows out of it on hover. */
+/* The initials, in the colour of the ground they are cut out of. */
 .monogram {
-  position: relative;
-  width: 2rem;
-  height: 2rem;
+  width: 2.35rem;
+  height: 2.35rem;
   flex: none;
   display: grid;
   place-items: center;
-  border: 1px solid var(--fg);
-  border-radius: 8px;
-  background: var(--fg);
-  font-family: var(--face-mono);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--bg);
-  transition: transform var(--dur-3) var(--ease-spring);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  font-size: 0.875rem;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  color: #fff;
 }
 
-.monogram::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border: 1.5px solid var(--accent);
-  border-radius: 10px;
-  opacity: 0;
-  transform: scale(0.8);
-  transition:
-    opacity var(--dur-3) var(--ease),
-    transform var(--dur-3) var(--ease);
-}
-
-.brand:hover .monogram {
-  transform: rotate(-8deg);
-}
-
-.brand:hover .monogram::after {
-  opacity: 1;
-  transform: scale(1.28);
+.site-header[data-on-band] .monogram {
+  background: #fff;
+  color: var(--field);
 }
 
 .brand-text {
@@ -152,18 +158,14 @@
 }
 
 .brand-name {
-  font-family: var(--face-sans);
-  font-size: 1.02rem;
-  font-weight: 650;
-  letter-spacing: -0.03em;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.018em;
 }
 
 .brand-role {
-  margin-top: 0.3rem;
-  font-family: var(--face-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  margin-top: 0.22rem;
+  font-size: 0.8rem;
   color: var(--fg-3);
 }
 
@@ -175,8 +177,9 @@
   gap: 0.15rem;
 }
 
-/* The sliding indicator. JS writes --nav-x/--nav-w from the active link's
-   box; with no JS the active link still gets its own underline below. */
+/* A gold line under the page you are on. JS writes --nav-x/--nav-w from the
+   active link's box, and the line travels from one to the next; with no JS the
+   active link still gets one of its own. */
 .nav-links {
   position: relative;
   display: flex;
@@ -184,86 +187,96 @@
   gap: 0.1rem;
 }
 
-.nav-links::after {
+.nav-links::after,
+.nav-links:not([data-ready]) .nav-link[aria-current='page']::after {
   content: '';
   position: absolute;
-  bottom: 0.1rem;
+  bottom: 0.2rem;
+  left: 0.85rem;
+  right: 0.85rem;
+  height: 2px;
+  background: var(--mark);
+}
+
+.nav-links::after {
   left: 0;
-  height: 1.5px;
-  width: var(--nav-w, 0px);
-  transform: translateX(var(--nav-x, 0px));
-  background: var(--accent);
-  border-radius: 2px;
+  right: auto;
+  width: 1px;
+  transform-origin: 0 50%;
+  transform: translateX(calc(var(--nav-x, 0px) + 0.85rem))
+    scaleX(calc((var(--nav-w, 0px) - 1.7rem) / 1px));
   opacity: var(--nav-o, 0);
+}
+
+.nav-links[data-ready]::after {
   transition:
     transform var(--dur-3) var(--ease),
-    width var(--dur-3) var(--ease),
     opacity var(--dur-2) var(--ease);
 }
 
 .nav-link {
   position: relative;
-  padding: 0.5rem 0.7rem;
-  font-size: var(--step--1);
-  color: var(--fg-3);
+  padding: 0.55rem 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 450;
+  color: var(--fg-2);
   text-decoration: none;
   border-radius: var(--radius-sm);
   transition: color var(--dur-1) var(--ease);
 }
 
-.nav-link:hover {
-  color: var(--fg);
-}
-
+.nav-link:hover,
 .nav-link[aria-current='page'] {
   color: var(--fg);
 }
 
-/* No-JS / pre-hydration fallback for the indicator. */
-.nav-links:not([data-ready]) .nav-link[aria-current='page']::after {
-  content: '';
-  position: absolute;
-  inset: auto 0.7rem 0.1rem;
-  height: 1.5px;
-  background: var(--accent);
-  border-radius: 2px;
+/* Where am I, and how far down: kept in high-contrast modes, which would
+   otherwise blank these out with every other background. */
+@media (forced-colors: active) {
+  .scroll-progress,
+  .nav-links::after,
+  .nav-links:not([data-ready]) .nav-link[aria-current='page']::after {
+    background: Highlight;
+  }
 }
 
 .nav-tools {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-left: 0.5rem;
-  padding-left: 0.65rem;
-  border-left: 1px solid var(--hair);
+  gap: 0.4rem;
+  margin-left: 0.75rem;
+}
+
+/* Neither button does anything without them. */
+:root:not(.js) .nav-tools {
+  display: none;
 }
 
 .icon-btn {
   position: relative;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.6rem;
+  height: 2.6rem;
   display: grid;
   place-items: center;
-  border: 1px solid var(--hair);
+  border: 1px solid var(--hair-2);
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--fg-3);
+  color: var(--fg);
   cursor: pointer;
   transition:
-    color var(--dur-1) var(--ease),
     border-color var(--dur-1) var(--ease),
-    background var(--dur-1) var(--ease);
+    background var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
 }
 
 .icon-btn:hover {
-  color: var(--fg);
-  border-color: var(--hair-2);
-  background: var(--surface-2);
+  border-color: var(--hair-3);
+  background: var(--hair);
 }
 
 .icon-btn svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 /* The theme icons cross-fade and counter-rotate. */
@@ -292,7 +305,12 @@
   transform: rotate(0deg) scale(1);
 }
 
-/* — Mobile: the links collapse into a drawer — */
+/* — Mobile: the links collapse into a drawer —
+
+   Without scripts the drawer cannot open, so the links stay, and the name
+   beside the initials makes room for them. `.js` decides between the two before
+   the first paint (see BaseHead.astro), so that the header does not change under
+   the reader when the drawer's own script arrives. */
 
 .nav-toggle {
   display: none;
@@ -303,45 +321,40 @@
     display: none;
   }
 
-  .site-header:not([data-drawer-ready]) .header-inner {
-    flex-wrap: wrap;
-    height: auto;
-    padding-block: 0.7rem;
-    gap: 0.5rem;
-  }
-
-  .site-header:not([data-drawer-ready]) .nav {
-    flex-basis: 100%;
-    justify-content: space-between;
-  }
-
-  .site-header:not([data-drawer-ready]) .nav-links {
-    flex-wrap: wrap;
-  }
-
-  .site-header[data-drawer-ready] .nav-links {
+  .js .nav-links {
     display: none;
   }
 
-  .site-header[data-drawer-ready] .nav-toggle {
+  .js .nav-toggle {
     display: grid;
+  }
+
+  :root:not(.js) .brand-text {
+    display: none;
+  }
+
+  :root:not(.js) .nav-link {
+    padding-inline: 0.6rem;
   }
 
   .nav-tools {
     margin-left: 0;
-    padding-left: 0;
-    border-left: 0;
   }
 }
 
 /* — Overlay dialog ——————————————————————————————————————————
-   The drawer is a <dialog> opened with showModal(). `display`/`overlay` are
-   transitioned with `allow-discrete` and the entry state comes from
-   `@starting-style`, which is what makes a top-layer element animate in and
-   out at all. Browsers without those two features simply show and hide it,
-   which is a fine outcome. */
+   The drawer is a <dialog> opened with showModal(): the blue a page opens on,
+   let down over the whole screen. `display`/`overlay` are transitioned with
+   `allow-discrete` and the entry state comes from `@starting-style`, which is
+   what makes a top-layer element animate in and out at all. Browsers without
+   those two features simply show and hide it, which is a fine outcome.
+
+   Solid for the same reasons as the header, only more so: a full-screen
+   `backdrop-filter` is about the most a phone can be asked to animate. */
 
 .drawer {
+  --bg: var(--field);
+
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay);
@@ -351,16 +364,15 @@
   max-height: none;
   margin: 0;
   border: 0;
-  align-content: start;
+  flex-direction: column;
   padding: 5.5rem var(--gutter) var(--space-l);
-  background: color-mix(in oklab, var(--bg) 94%, transparent);
-  backdrop-filter: blur(18px);
+  background: var(--bg);
   color: var(--fg);
-  opacity: 0;
+  transform: translateY(-100%);
   transition:
-    opacity var(--dur-2) var(--ease),
-    display var(--dur-2) allow-discrete,
-    overlay var(--dur-2) allow-discrete;
+    transform var(--dur-3) var(--ease),
+    display var(--dur-3) allow-discrete,
+    overlay var(--dur-3) allow-discrete;
 }
 
 /* `display` lives here and nowhere else. A `dialog` is `display: none` while
@@ -370,13 +382,13 @@
    it only for `[open]` is also what lets the `allow-discrete` transition
    above animate in and out. */
 .drawer[open] {
-  display: grid;
-  opacity: 1;
+  display: flex;
+  transform: none;
 }
 
 @starting-style {
   .drawer[open] {
-    opacity: 0;
+    transform: translateY(-100%);
   }
 }
 
@@ -393,16 +405,16 @@
 .drawer-link {
   display: flex;
   align-items: baseline;
-  gap: 0.9em;
-  padding-block: 0.7em;
-  border-bottom: 1px solid var(--hair);
-  font-family: var(--face-display);
-  font-size: var(--step-2);
-  letter-spacing: -0.02em;
+  gap: 0.6em;
+  padding-block: 0.28em;
+  font-size: clamp(2.5rem, 12vw, 3.8rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.042em;
   text-decoration: none;
   color: var(--fg);
   opacity: 0;
-  transform: translateY(0.6rem);
+  transform: translateY(0.9rem);
   transition:
     opacity var(--dur-3) var(--ease),
     transform var(--dur-3) var(--ease);
@@ -415,25 +427,29 @@
 }
 
 .drawer-link .drawer-index {
+  order: 1;
   font-family: var(--face-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.1em;
-  color: var(--fg-4);
+  font-size: var(--step--1);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--fg-3);
 }
 
 .drawer-link[aria-current='page'] {
-  color: var(--accent);
+  color: var(--mark);
 }
 
+/* At the foot of the screen, where the thumb is. */
 .drawer-foot {
-  margin-top: var(--space-l);
+  margin-top: auto;
+  padding-top: var(--space-l);
   display: grid;
   gap: var(--space-s);
   opacity: 0;
-  transform: translateY(0.6rem);
+  transform: translateY(0.9rem);
   transition:
-    opacity var(--dur-3) var(--ease) 340ms,
-    transform var(--dur-3) var(--ease) 340ms;
+    opacity var(--dur-3) var(--ease) 260ms,
+    transform var(--dur-3) var(--ease) 260ms;
 }
 
 .drawer[open] .drawer-foot {
@@ -444,10 +460,8 @@
 .drawer-mail {
   display: inline-flex;
   align-items: center;
-  gap: 0.55em;
-  font-family: var(--face-mono);
-  font-size: var(--step--1);
-  color: var(--fg-2);
+  gap: 0.6em;
+  color: var(--fg);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -456,21 +470,17 @@
   flex: none;
   width: 1em;
   height: 1em;
-  color: var(--accent);
+  color: var(--fg-3);
 }
 
 .drawer-socials {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em 1.2em;
-  font-family: var(--face-mono);
-  font-size: var(--step--2);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  gap: 0.5em 1.4em;
 }
 
 .drawer-socials a {
-  color: var(--fg-4);
+  color: var(--fg-2);
   text-decoration: none;
 }
 
@@ -478,9 +488,9 @@
    Buttons
    -------------------------------------------------------------------------- */
 
-/* Squared-off, one height everywhere. Colours come from local custom
-   properties, so variants only re-point them — and inside a `.band` the
-   inherited tokens make the same button light-on-dark with no extra rules. */
+/* Colours come from local custom properties, so variants only re-point them —
+   and on a dark ground the inherited tokens make the same button light-on-dark
+   with no extra rules. */
 .btn {
   --btn-bg: transparent;
   --btn-fg: var(--fg);
@@ -489,26 +499,35 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.55em;
-  min-height: 2.85rem;
-  padding: 0.62em 1.15em;
+  gap: 0.6em;
+  min-height: 3rem;
+  padding: 0.6em 1.4em;
   border: 1px solid var(--btn-edge);
   border-radius: var(--radius-sm);
   background: var(--btn-bg);
   color: var(--btn-fg);
-  font-size: var(--step--1);
+  font-size: 1rem;
   font-weight: 550;
+  letter-spacing: -0.008em;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
     border-color var(--dur-2) var(--ease),
     color var(--dur-2) var(--ease),
-    background var(--dur-2) var(--ease);
+    background var(--dur-2) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+/* Everything that can be pressed gives a little when it is. */
+.btn:active,
+.icon-btn:active,
+.contact-orbit:active {
+  transform: scale(0.97);
 }
 
 .btn:hover {
-  --btn-edge: var(--accent);
+  --btn-edge: var(--fg);
   color: var(--btn-fg);
 }
 
@@ -523,25 +542,16 @@
   transform: translateX(0.2em);
 }
 
-/* The lime button, the same on light pages and dark bands. */
+/* The page's own two colours, the other way round. */
 .btn-primary {
-  --btn-bg: var(--lime);
-  --btn-fg: var(--lime-ink);
-  --btn-edge: var(--lime);
+  --btn-bg: var(--fg);
+  --btn-fg: var(--field);
+  --btn-edge: var(--fg);
 }
 
 .btn-primary:hover {
-  --btn-bg: var(--lime-hover);
-  --btn-edge: var(--lime-hover);
-}
-
-.btn-quiet {
-  --btn-edge: var(--hair);
-  --btn-fg: var(--fg-2);
-}
-
-.btn-quiet:hover {
-  --btn-fg: var(--accent);
+  --btn-bg: oklch(91% 0.03 264);
+  --btn-edge: oklch(91% 0.03 264);
 }
 
 .hero-actions {
@@ -550,26 +560,26 @@
   gap: 0.8rem;
 }
 
-/* A text link that behaves like a button target: arrow + growing rule. */
+/* A text link with an arrow after it, which moves on under the pointer. */
 .link-arrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
-  font-size: var(--step--1);
+  gap: 0.6em;
   font-weight: 550;
   text-decoration: none;
   color: var(--fg);
 }
 
 .link-arrow::after {
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h13M12 5.5 18.5 12 12 18.5'/%3E%3C/svg%3E");
+
   content: '';
-  width: 1.1rem;
-  height: 1px;
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
   background: currentColor;
-  opacity: 0.45;
-  transition:
-    width var(--dur-2) var(--ease),
-    opacity var(--dur-2) var(--ease);
+  mask: var(--arrow) center / contain no-repeat;
+  transition: transform var(--dur-2) var(--ease);
 }
 
 .link-arrow:hover {
@@ -577,97 +587,98 @@
 }
 
 .link-arrow:hover::after {
-  width: 2rem;
-  opacity: 1;
+  transform: translateX(0.25rem);
 }
 
 /* --------------------------------------------------------------------------
-   Cards — the same surface as the selected-work cards on the home page
+   Posts — a list of them, on the home page and on /writing
    -------------------------------------------------------------------------- */
 
-.card {
+.post {
   position: relative;
+  display: grid;
+  gap: 0.75rem;
+  padding-block: clamp(1.6rem, 2.6vw, 2.2rem);
+  border-top: 1px solid var(--hair-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.posts > :last-child {
+  border-bottom: 1px solid var(--hair-2);
+}
+
+/* On the home page there is room for the two halves side by side. */
+@media (min-width: 60rem) {
+  .section .post {
+    grid-template-columns: calc(var(--axis) * 100%) minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .section .post-head {
+    padding-right: 2rem;
+  }
+}
+
+.post-head,
+.post-body {
   display: flex;
   flex-direction: column;
-  padding: clamp(1.25rem, 2vw, 1.65rem);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius);
-  background: var(--surface);
-  transition:
-    border-color var(--dur-2) var(--ease),
-    box-shadow var(--dur-2) var(--ease);
 }
 
-.card:hover {
-  border-color: var(--hair-3);
-  box-shadow: var(--shadow-hover);
-}
-
-.card-index {
-  display: block;
-  margin-bottom: 0.9rem;
-  font-family: var(--face-mono);
-  font-size: 0.6rem;
+.post-date {
+  margin-bottom: 0.7rem;
+  font-size: var(--step--1);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
   color: var(--fg-3);
 }
 
-.card-icon {
-  margin-bottom: 0.9rem;
-  color: var(--accent);
+.post h3 {
+  font-family: var(--face-serif);
+  font-size: clamp(1.55rem, 2.3vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  transition: color var(--dur-2) var(--ease);
 }
 
-.interest-body {
-  white-space: pre-line;
-}
-
-.card h3 {
-  margin-bottom: 0.65rem;
-  font-size: clamp(1.1rem, 1.55vw, 1.35rem);
-  font-weight: 620;
-  line-height: 1.3;
-  letter-spacing: -0.035em;
-}
-
-.card p {
+.post p {
   color: var(--fg-2);
-  font-size: 0.87rem;
-  line-height: 1.7;
 }
 
 /* Tags on the left, a call to action on the right. */
-.card-foot {
+.post-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   margin-top: auto;
-  padding-top: 1.25rem;
+  padding-top: 1.4rem;
 }
 
-/* A card that is entirely one link: the whole surface is the hit area. */
-.card-link {
-  text-decoration: none;
-  color: inherit;
-}
-
-.card-link:hover {
-  color: inherit;
-}
-
-.card-link h3 {
-  transition: color var(--dur-1) var(--ease);
-}
-
-.card-link:hover h3 {
+.read-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-weight: 550;
   color: var(--accent);
 }
 
-.card-link:focus-visible {
-  outline-offset: 4px;
+.read-more svg {
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.post:hover {
+  color: inherit;
+}
+
+.post:hover h3 {
+  color: var(--accent);
+}
+
+.post:hover .read-more svg {
+  transform: translateX(0.25em);
 }
 
 /* --------------------------------------------------------------------------
@@ -685,162 +696,244 @@
 
 .tag {
   margin: 0;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-xs);
-  font-family: var(--face-mono);
-  font-size: 0.6rem;
+  padding: 0.22rem 0.65rem;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
   line-height: 1.5;
   color: var(--fg-2);
   white-space: nowrap;
 }
 
 /* --------------------------------------------------------------------------
-   Entries — one role per card on /resume, with its dates alongside.
-   The same card surface as everywhere else.
+   Roles against time (Timeline.astro): a table, and its last column to scale
    -------------------------------------------------------------------------- */
 
-.entries {
-  display: grid;
-  gap: 1.25rem;
+.timeline {
+  position: relative;
 }
 
-.entry {
-  display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  gap: 0.75rem var(--space-l);
-  padding: clamp(1.35rem, 2.4vw, 1.9rem);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius);
-  background: var(--surface);
-  transition:
-    border-color var(--dur-2) var(--ease),
-    box-shadow var(--dur-2) var(--ease);
-}
-
-.entry:hover {
-  border-color: var(--hair-3);
-  box-shadow: var(--shadow-hover);
-}
-
-.entry-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+/* The years are hung behind the rows, each with a line down through all of
+   them. */
+.timeline-years {
+  position: absolute;
+  inset: 0 0 0 calc(var(--axis) * 100%);
   font-family: var(--face-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.075em;
-  line-height: 1.6;
-  text-transform: uppercase;
+  font-size: var(--label);
+  line-height: 1;
   color: var(--fg-3);
 }
 
-.entry-period {
-  color: var(--fg);
-  font-variant-numeric: tabular-nums;
+.timeline-years span {
+  position: absolute;
+  inset-block: 0;
+  padding-left: 0.6em;
+  border-left: 1px solid var(--hair);
 }
 
-.entry-body > h3 {
-  margin-bottom: 0.35rem;
-  font-size: clamp(1.15rem, 1.6vw, 1.4rem);
-  font-weight: 620;
-  line-height: 1.3;
-  letter-spacing: -0.035em;
+/* Today, at the end of the axis. */
+.timeline-years::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 2px;
+  background: var(--mark);
 }
 
-.entry-subtitle {
-  margin: 0 0 0.9em;
-  font-size: var(--step--1);
-  color: var(--fg-3);
+.timeline-years::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -3.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mark);
 }
 
-.entry-body ul {
+.timeline-rows {
+  position: relative;
   margin: 0;
+  padding: 1.6rem 0 0;
+  list-style: none;
+}
+
+.timeline-row {
+  display: grid;
+  grid-template-columns: 11.75rem minmax(0, 1fr) calc((1 - var(--axis)) * 100%);
+  align-items: center;
+  margin: 0;
+  padding-block: 1.3rem;
+  border-top: 1px solid var(--hair-2);
+}
+
+.timeline-row:last-child {
+  border-bottom: 1px solid var(--hair-2);
+}
+
+.timeline-period {
+  align-self: start;
+  padding-top: 0.12rem;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-3);
+}
+
+.timeline-text {
+  display: grid;
+  gap: 0.2rem;
+  padding-right: 2rem;
+}
+
+.timeline-row strong {
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.018em;
+}
+
+.timeline-org {
+  font-size: var(--step--1);
+  line-height: 1.5;
+  text-wrap: balance;
   color: var(--fg-2);
-  font-size: 0.9rem;
-  line-height: 1.7;
 }
 
-.entry-body ul li::marker {
-  color: var(--accent);
+.timeline-track {
+  position: relative;
+  display: block;
+  height: 0.7rem;
 }
 
-@media (max-width: 52rem) {
-  .entry {
-    grid-template-columns: minmax(0, 1fr);
+.timeline-bar {
+  position: absolute;
+  inset-block: 0;
+  left: var(--from);
+  right: calc(100% - var(--to));
+  background: var(--ink);
+}
+
+/* No room for three columns: the dates go above the role they belong to. */
+@media (max-width: 64rem) {
+  .timeline-row {
+    grid-template-columns: calc(var(--axis) * 100%) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0.35rem 0;
   }
 
-  .entry-meta {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.75em;
+  .timeline-track {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 46rem) {
+  .timeline-years {
+    left: 0;
+  }
+
+  .timeline-row {
+    grid-template: none / minmax(0, 1fr);
+    gap: 0.3rem;
+    padding-block: 1.3rem 1.4rem;
+  }
+
+  .timeline-text {
+    padding-right: 0;
+  }
+
+  .timeline-track {
+    grid-area: auto;
+    margin-top: 0.7rem;
+  }
+
+  /* The lines would run through the words here, so each bar brings the whole of
+     the axis with it instead. */
+  .timeline-years span {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .timeline-years::before {
+    content: none;
+  }
+
+  .timeline .timeline-track {
+    background: var(--hair);
   }
 }
 
 /* --------------------------------------------------------------------------
-   Definition rows — skills, contact, awards
+   Entries — one role on /resume: what it was, and what was done
    -------------------------------------------------------------------------- */
 
-.deflist {
+.entry {
   display: grid;
-  border-block: 1px solid var(--hair);
+  grid-template-columns: calc(var(--axis) * 100%) minmax(0, 1fr);
+  padding-block: clamp(1.75rem, 3vw, 2.6rem);
+  border-top: 1px solid var(--hair-2);
 }
 
-.defrow {
-  display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  gap: 0.5rem var(--space-l);
-  padding-block: 1.1rem;
-  border-top: 1px solid var(--hair);
-  align-items: baseline;
+.entry:last-child {
+  padding-bottom: 0;
 }
 
-.defrow:first-child {
-  border-top: 0;
+.entry-head {
+  padding-right: 2rem;
 }
 
-.defkey {
-  font-family: var(--face-mono);
-  font-size: 0.63rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--fg-3);
-  font-variant-numeric: tabular-nums;
+.entry-head > h3 {
+  font-size: clamp(1.4rem, 1.95vw, 1.7rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.026em;
 }
 
-.defval {
+.entry-subtitle {
+  margin: 0.35rem 0 0;
   color: var(--fg-2);
 }
 
-/* A value made of short records — a bold line, then a quieter one — as on
-   the resume and the home page's experience list. */
-.glance {
-  display: grid;
-  gap: 0.75em;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.glance li {
-  margin: 0;
-}
-
-.glance strong {
-  display: block;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.glance-meta {
-  display: block;
+.entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.1rem;
+  margin: 0.9rem 0 0;
   font-size: var(--step--1);
+  line-height: 1.5;
   color: var(--fg-3);
 }
 
-@media (max-width: 52rem) {
-  .defrow {
+.entry-period {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.entry-body {
+  margin: 0;
+  padding: 0.15rem 0 0;
+  list-style: none;
+  color: var(--fg-2);
+}
+
+.entry-body li {
+  margin-bottom: 1rem;
+}
+
+.figure {
+  font-weight: 620;
+  color: var(--fg);
+}
+
+@media (max-width: 46rem) {
+  .entry {
     grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .entry-head {
+    padding-right: 0;
   }
 }
 
@@ -848,53 +941,54 @@
    Footer
    -------------------------------------------------------------------------- */
 
+/* The darkest blue there is, to close the page with. */
 .site-footer {
-  border-top: 1px solid var(--hair);
-  background: var(--bg-sunk);
-  padding-block: var(--space-xl) var(--space-l);
-  font-size: var(--step--1);
-  color: var(--fg-3);
+  padding-block: clamp(3.25rem, 5vw, 4.5rem) var(--space-m);
+  background: var(--deep);
+  color: var(--fg-2);
 }
 
 .footer-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
-  gap: var(--space-m) var(--space-l);
-  padding-bottom: var(--space-l);
+  grid-template-columns: calc(var(--axis) * 100%) repeat(2, minmax(0, 1fr));
+  padding-bottom: clamp(3rem, 5vw, 4.5rem);
 }
 
 .footer-sig {
-  font-size: var(--step-2);
-  font-weight: 650;
-  letter-spacing: -0.045em;
+  margin-bottom: 0.5rem;
+  font-size: clamp(1.7rem, 2.6vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.034em;
   color: var(--fg);
-  margin-bottom: 0.4em;
 }
 
 /* `h2`, not `h4`: these label the footer's two link lists, and as `h4` they
    skipped a level after the last `h2` in the page body — a broken outline for
    anyone navigating by headings. The size here is purely visual. */
 .footer-col h2 {
-  font-family: var(--face-mono);
-  font-size: 0.63rem;
+  margin-bottom: 0.9rem;
+  font-size: var(--step--1);
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--fg-3);
-  margin-bottom: 0.9em;
 }
 
 .footer-col ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
-  gap: 0.45em;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-col li {
+  margin: 0;
 }
 
 .footer-col a {
   text-decoration: none;
-  color: var(--fg-3);
+  color: var(--fg);
 }
 
 .footer-col a:hover {
@@ -909,82 +1003,24 @@
   gap: var(--space-xs) var(--space-m);
   padding-top: var(--space-s);
   border-top: 1px solid var(--hair);
-  font-family: var(--face-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--step--1);
   color: var(--fg-3);
-}
-
-.footer-bottom a {
-  text-decoration: none;
 }
 
 @media (max-width: 46rem) {
   .footer-top {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-l);
+  }
+
+  .footer-top > :first-child {
+    grid-column: 1 / -1;
   }
 }
 
 /* Locks the page behind the mobile drawer without a layout jump. */
 body[data-scroll-locked] {
   overflow: hidden;
-}
-
-/* --------------------------------------------------------------------------
-   Scroll reveal
-   -------------------------------------------------------------------------- */
-
-/* Gated on `.js` so that if the script never runs, nothing is ever hidden. */
-/* No `will-change` here on purpose. It would promote a compositor layer for
-   every pending element at once — 14 of them on the home page, each costing
-   width x height x 4 bytes of GPU memory — to buy nothing: `opacity` and
-   `transform` are already composited properties, and this is a one-shot
-   transition rather than a continuous animation. */
-.js [data-reveal] {
-  opacity: 0;
-  transform: translateY(0.75rem);
-  transition:
-    opacity var(--dur-4) var(--ease),
-    transform var(--dur-4) var(--ease);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-
-.js [data-reveal].is-in {
-  opacity: 1;
-  transform: none;
-}
-
-/* A heading variant that wipes up from behind its own baseline.
-
-   A clip-path is drawn in the element's own coordinates, so it travels with
-   the element's transform. A fixed clip plus an em offset therefore masked
-   nothing: the heading painted in full, just 0.9em too low, and then slid
-   into place. To hold the edge still while the text rises, the clip has to
-   shrink by exactly what the transform moves — a 100% offset against a 100%
-   bottom inset, on the same timing. The settled clip is a little larger than
-   the box, so ascenders, descenders, and overhangs are never shaved. */
-.js [data-reveal='mask'] {
-  opacity: 1;
-  transform: translateY(100%);
-  clip-path: inset(0 -0.25em 100% -0.25em);
-  transition:
-    transform var(--dur-4) var(--ease),
-    clip-path var(--dur-4) var(--ease);
-}
-
-.js [data-reveal='mask'].is-in {
-  transform: none;
-  clip-path: inset(-0.25em -0.25em -0.35em -0.25em);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .js [data-reveal],
-  .js [data-reveal='mask'] {
-    opacity: 1;
-    transform: none;
-    clip-path: none;
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1000,18 +1036,16 @@ body[data-scroll-locked] {
 
 .copy-btn {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  padding: 0.2em 0.6em;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.25em 0.9em;
   border: 1px solid var(--hair-2);
-  border-radius: var(--radius-xs);
-  background: color-mix(in oklab, var(--surface) 85%, transparent);
-  backdrop-filter: blur(4px);
-  color: var(--fg-3);
-  font-family: var(--face-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg-2);
+  font-family: var(--face-sans);
+  font-size: 0.8rem;
+  font-weight: 550;
   cursor: pointer;
   opacity: 0;
   transition:
@@ -1025,10 +1059,17 @@ body[data-scroll-locked] {
   opacity: 1;
 }
 
-/* No hover on touch screens, so no way to reveal it — and an invisible
-   button is still a tap target over the end of the first line of code. */
-@media (hover: none) {
+/* No hover on touch screens, so it always shows, and gets a line of its own
+   above the code instead of covering the end of the first one. The line is
+   there from the first paint wherever scripts run (`.js`), so the button does
+   not push the article down when it arrives. */
+@media screen and (hover: none) {
+  .js .prose pre {
+    padding-top: 3.4rem;
+  }
+
   .copy-btn {
+    padding: 0.4em 1em;
     opacity: 1;
   }
 }
@@ -1039,89 +1080,23 @@ body[data-scroll-locked] {
 }
 
 /* --------------------------------------------------------------------------
-   View transitions
-   -------------------------------------------------------------------------- */
-
-/* Page-to-page: content lifts a few pixels while it crossfades. The header
-   and footer are marked `transition:persist` so they never take part. */
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(main-content) {
-    animation: content-out 180ms var(--ease-in-out) both;
-  }
-
-  ::view-transition-new(main-content) {
-    animation: content-in 320ms var(--ease) both;
-  }
-
-  @keyframes content-out {
-    to {
-      opacity: 0;
-      transform: translateY(-0.35rem);
-    }
-  }
-
-  @keyframes content-in {
-    from {
-      opacity: 0;
-      transform: translateY(0.7rem);
-    }
-  }
-}
-
-/* Theme change: the new palette is revealed as a circle growing out of the
-   toggle. `--reveal-*` are written by scripts/theme.ts before the swap.
-
-   The page has to be a single snapshot for that. `main` and the header carry
-   `view-transition-name`s permanently, for page navigation, so a theme change
-   also captured them as groups of their own: the header crossfaded, the
-   content ran the page-change lift above, and the circle only showed in the
-   margins around them. */
-:root[data-theme-transition] [data-astro-transition-scope] {
-  view-transition-name: none;
-}
-
-:root[data-theme-transition]::view-transition-old(root) {
-  animation: none;
-  mix-blend-mode: normal;
-  z-index: 0;
-}
-
-:root[data-theme-transition]::view-transition-new(root) {
-  animation: theme-reveal 620ms var(--ease) both;
-  mix-blend-mode: normal;
-  z-index: 1;
-}
-
-@keyframes theme-reveal {
-  from {
-    clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 0));
-  }
-  to {
-    clip-path: circle(var(--reveal-r, 100vmax) at var(--reveal-x, 50%) var(--reveal-y, 0));
-  }
-}
-
-/* --------------------------------------------------------------------------
    Note / callout
    -------------------------------------------------------------------------- */
 
 .note {
   display: flex;
   gap: 0.8em;
-  padding: 1rem 1.15rem;
-  border: 1px solid var(--hair);
-  border-left: 2px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  font-size: var(--step--1);
+  padding: 1.1rem 1.35rem;
+  border-radius: var(--radius);
+  background: var(--bg-sunk);
   line-height: 1.6;
   color: var(--fg-2);
 }
 
 .note svg {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.2rem;
+  height: 1.2rem;
   flex: none;
-  margin-top: 0.15em;
+  margin-top: 0.2em;
   color: var(--accent);
 }

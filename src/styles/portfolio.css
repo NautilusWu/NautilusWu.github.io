@@ -1,379 +1,436 @@
 /* ==========================================================================
-   Home page — the hero, the affiliation strip, the "about me" block with its
-   Now card, the focus grid, and the contact call-out. Everything the home page shares with the other pages
-   (the dark band, section headings, buttons, cards, tags) lives in
-   layout.css and components.css, so the pages cannot drift apart again.
+   Home page — the pieces no other page has
+   --------------------------------------------------------------------------
+   Everything the home page shares with the others (openings, section headings,
+   buttons, the timeline, posts, tags) lives in layout.css and components.css,
+   and what is plotted in figures.css, so the pages cannot drift apart.
    ========================================================================== */
 
-/* — Hero: a taller version of the band every page opens with — */
+/* — Hero ———————————————————————————————————————————————————————
+   The name stands on the zero line of the figure beside it, and the figure
+   starts at its full stop. All of that hangs on two lengths: `--zero`, how far
+   down the line is, and the axis, how far across. */
 
-.home-hero-body {
-  padding-block: clamp(3.5rem, 6vw, 5.5rem);
+.home-hero {
+  --name-size: clamp(3.3rem, 17.6cqw, 9rem);
+}
+
+.home-hero .band-overline {
+  font-size: clamp(1rem, 0.94rem + 0.25vw, 1.15rem);
 }
 
 .home-hero h1 {
-  font-size: clamp(4rem, 7.6vw, 7rem);
-  font-weight: 650;
-  letter-spacing: -0.075em;
+  /* The stem of the E on the same line as the text below it. */
+  margin: 1.35rem 0 0 -0.05em;
+  font-size: var(--name-size);
+  font-weight: 600;
   line-height: 0.95;
+  letter-spacing: -0.048em;
   white-space: nowrap;
 }
 
 .home-headline {
-  margin-block: 1.75rem 1.2rem;
-  font-size: clamp(1.65rem, 2.8vw, 2.7rem);
-  font-weight: 450;
-  line-height: 1.22;
-  letter-spacing: -0.045em;
-}
-
-.home-headline > span {
-  color: var(--accent);
+  margin: 0;
+  font-size: clamp(1.6rem, 2.55vw, 2.3rem);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.028em;
+  color: var(--fg);
 }
 
 .home-subline {
-  margin-top: -0.4rem;
-  font-size: 1.05rem;
+  margin: 0.75rem 0 0;
+  font-family: 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', STSong, SimSun, serif;
+  font-size: clamp(1.02rem, 1.3vw, 1.16rem);
   letter-spacing: 0.08em;
   color: var(--fg-2);
 }
 
 .home-hero .hero-actions {
-  margin-top: 1.8rem;
+  margin-top: 2.1rem;
 }
 
 .home-status {
+  max-width: 30em;
+  margin: 1.5rem 0 0;
+  font-size: var(--step--1);
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+
+.home-discipline,
+.home-plot-foot {
+  margin: 0;
+  font-size: var(--step--1);
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+
+.home-discipline > span {
+  white-space: nowrap;
+}
+
+.home-plot-foot {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-top: 1.5rem;
-  font-size: 0.68rem;
-  color: var(--fg-3);
+  justify-content: space-between;
+  gap: 1rem 2rem;
 }
 
-.home-status > span {
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.hero-location {
-  display: flex;
-  gap: 1rem;
-}
-
-.hero-location span {
-  color: var(--accent);
-}
-
-.band-bottomline {
-  padding-block: 1.35rem;
-  border-top: 1px solid var(--hair);
-  font-size: 0.57rem;
-}
-
-.band-bottomline a {
+.home-plot-foot a {
   display: inline-flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 0.6rem;
+  color: var(--fg);
   text-decoration: none;
   white-space: nowrap;
 }
 
-.band-bottomline a:hover {
+.home-plot-foot a:hover {
   color: var(--accent);
 }
 
-.band-bottomline a > span {
-  font-size: 1rem;
-  color: var(--accent);
+@media (min-width: 60rem) {
+  .home-hero {
+    /* All of the first screen, less the strip below, which shows there is
+       more. */
+    --h: clamp(39rem, 100svh - 6rem, 55rem);
+    --zero: calc(var(--h) * 0.475);
+    /* The letters of the name are 4.79em wide, and stop just short of the
+       axis. */
+    --name-size: calc(min(var(--shell), 100cqw - var(--gutter) * 2) * var(--axis) / 4.94);
+  }
+
+  .home-hero .band-text {
+    display: grid;
+    grid-template-rows: var(--zero) 1fr auto;
+    min-height: var(--h);
+  }
+
+  .home-hero-name {
+    align-self: end;
+  }
+
+  /* Down to its baseline: what is left of the line box below that. */
+  .home-hero h1 {
+    margin-bottom: -0.1112em;
+  }
+
+  .home-hero-body {
+    padding-block: clamp(2rem, 5.2svh, 3rem) 2rem;
+  }
+
+  .home-discipline,
+  .home-plot-foot {
+    padding-block: 1.35rem;
+  }
+
+  /* Here the full stop is the origin of the figure, and drawn there. */
+  .home-hero .title-dot i {
+    visibility: hidden;
+  }
+
+  .home-hero .fan-start {
+    width: 17px;
+    height: 17px;
+    margin: -8px;
+  }
+
+  .home-hero .band-plot {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Text keeps its distance from the blue; what is drawn starts right at it. */
+  .home-hero :is(.fan-note, .home-plot-foot) {
+    padding-left: 1.5rem;
+  }
+
+  .home-hero .fan-days span:first-child {
+    padding-left: 0.65rem;
+  }
 }
 
-/* — Affiliation strip — */
+/* Close together, so that on a phone the first screen reaches down to the path
+   that is followed. */
+@media (max-width: 59.99rem) {
+  .home-hero .band-text {
+    padding: calc(var(--header-h) + clamp(0.9rem, 5.5vw, 3.5rem)) 0 1.4rem;
+  }
+
+  .home-hero h1 {
+    margin-top: 1.1rem;
+  }
+
+  .home-hero-body {
+    padding-block: 1.35rem 1.6rem;
+  }
+
+  .home-hero .hero-actions {
+    margin-top: 1.6rem;
+  }
+
+  .home-status {
+    margin-top: 1.25rem;
+  }
+
+  .home-hero .band-plot {
+    padding-top: 1.75rem;
+  }
+
+  .home-hero .fan-start {
+    left: 0;
+  }
+
+  .home-plot-foot {
+    padding-block: 1.75rem 1.25rem;
+  }
+}
+
+/* — Affiliation strip ———————————————————————————————————————— */
 
 .affiliation-strip {
-  border-bottom: 1px solid var(--hair);
-  background: var(--bg-sunk);
+  position: relative;
+  border-block: 1px solid var(--hair);
 }
 
 .affiliation-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: calc(var(--axis) * 100%) minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  padding-block: 1.75rem;
+  min-height: 6rem;
+  padding-block: 1.1rem;
 }
 
 .affiliation-inner > div {
   display: flex;
   align-items: center;
   gap: 1rem;
-  font-size: 0.85rem;
-  font-weight: 550;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
 }
 
 .affiliation-inner small {
   display: block;
-  margin-top: 0.12rem;
-  font-size: 0.68rem;
+  font-size: var(--step--1);
   font-weight: 400;
+  letter-spacing: 0;
   color: var(--fg-3);
 }
 
+/* In the university's own two colours. */
 .affiliation-mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: var(--radius-sm);
+  background: var(--field);
   font:
-    800 2.4rem Georgia,
+    800 1.65rem/1 Georgia,
     serif;
-  color: var(--fg);
+  color: oklch(84.5% 0.162 84);
 }
 
 .affiliation-inner > a {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  font-size: 0.78rem;
+  justify-self: start;
+  gap: 0.5rem;
+  font-weight: 550;
   text-decoration: none;
 }
 
-/* — About me: the bio beside a dated "Now" card — */
-
-.about-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: var(--space-l) var(--space-xl);
-  align-items: start;
+.affiliation-inner > a svg {
+  transition: transform var(--dur-2) var(--ease);
 }
 
-.about-grid .stack-m {
-  max-width: var(--measure);
+.affiliation-inner > a:hover svg {
+  transform: translate(2px, -2px);
+}
+
+/* — About me ————————————————————————————————————————————————— */
+
+.home-about .section-body {
+  display: contents;
+}
+
+.home-about .section-body > * {
+  margin: 0;
+}
+
+.about-text {
   color: var(--fg-2);
 }
 
-.now-card {
-  padding: clamp(1.25rem, 2.4vw, 1.8rem);
-  border: 1px solid var(--hair);
-  border-left: 2px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--surface);
+.about-text > :first-child {
+  margin-bottom: 1.2em;
+  font-size: clamp(1.2rem, 1.02rem + 0.62vw, 1.5rem);
+  line-height: 1.5;
+  letter-spacing: -0.016em;
+  color: var(--fg);
+}
+
+@media (min-width: 60rem) {
+  .home-about .section-inner {
+    grid-template-rows: auto 1fr;
+  }
+
+  .about-text {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+
+  .now {
+    grid-row: 2;
+    grid-column: 1;
+    align-self: end;
+    max-width: 30rem;
+  }
 }
 
 .now-stamp {
-  margin: 0 0 0.9em;
-  font-family: var(--face-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
-  color: var(--fg-3);
+  margin: 0;
+  padding-bottom: 0.8rem;
+  font-size: var(--step--1);
+  font-weight: 550;
+  color: var(--fg);
 }
 
 .now-list {
   margin: 0;
-  padding-left: 1.1em;
-  font-size: var(--step--1);
-  color: var(--fg-2);
+  padding: 0;
+  list-style: none;
 }
 
 .now-list li {
-  margin-bottom: 0.5em;
-}
-
-.now-list li::marker {
-  color: var(--accent);
-}
-
-/* — Focus grid — */
-
-.focus-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2rem;
-}
-
-.focus-item {
-  padding-top: 1.4rem;
+  margin: 0;
+  padding-block: 0.95rem;
   border-top: 1px solid var(--hair-2);
-}
-
-.focus-number {
-  display: block;
-  margin-bottom: 1.5rem;
-  font: 0.68rem var(--face-mono);
-  color: var(--fg-3);
-}
-
-.focus-item h3 {
-  margin-bottom: 0.85rem;
-  font-size: 1.15rem;
-  font-weight: 620;
-  letter-spacing: -0.03em;
-}
-
-.focus-item > p {
-  font-size: 0.87rem;
-  line-height: 1.75;
+  font-size: var(--step--1);
+  line-height: 1.6;
   color: var(--fg-2);
 }
 
-.focus-item .focus-tools {
-  margin-top: 1.5rem;
-  font: 0.65rem var(--face-mono);
-  color: var(--fg-3);
+.now-list li:last-child {
+  border-bottom: 1px solid var(--hair-2);
 }
 
-/* — Contact call-out — */
+@media (max-width: 59.99rem) {
+  .home-about .now {
+    margin-top: 2.5rem;
+  }
+}
+
+/* — Away from the keyboard ——————————————————————————————————— */
+
+.home-interests .figure-frame {
+  background: oklch(100% 0 264 / 0.045);
+}
+
+.interest-body {
+  white-space: pre-line;
+}
+
+/* — Contact ————————————————————————————————————————————————— */
 
 .home-contact {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 1.5rem 2rem;
-  margin-block: 0 4.5rem;
-  padding: clamp(1.8rem, 4vw, 3.5rem);
-  border-radius: var(--radius-lg);
-  background: var(--callout-bg);
-  color: var(--callout-fg);
+  padding-block: clamp(4.5rem, 8.5vw, 8rem);
 }
 
-.home-contact .section-kicker,
-.home-contact p {
-  color: var(--callout-muted);
+.contact-inner {
+  display: grid;
+  grid-template-columns: calc(var(--axis) * 100%) minmax(0, 1fr);
+  align-items: end;
+}
+
+.contact-kicker {
+  margin-bottom: 1.1rem;
+  font-size: clamp(1rem, 0.94rem + 0.25vw, 1.15rem);
+  color: var(--fg-2);
 }
 
 .home-contact h2 {
-  font-size: clamp(2rem, 4.2vw, 3.7rem);
-  font-weight: 620;
-  letter-spacing: -0.065em;
-  color: var(--callout-fg);
+  max-width: 6em;
+  margin-left: -0.045em;
+  font-size: clamp(3rem, 6.4vw, 6rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.048em;
 }
 
-.home-contact h2 > span {
-  color: var(--callout-accent);
+.contact-body > p {
+  margin-bottom: 1.6rem;
+  color: var(--fg-2);
 }
 
-.home-contact p:not(.section-kicker) {
-  margin-top: 1rem;
-  font-size: 0.88rem;
+.contact-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--fg);
+}
+
+.contact-address {
+  /* In one piece at every width. */
+  font-size: clamp(1.1rem, 2.45vw, 1.75rem);
+  font-weight: 550;
+  letter-spacing: -0.026em;
+  text-decoration: none;
+  color: var(--fg);
+  overflow-wrap: anywhere;
 }
 
 .contact-orbit {
   display: grid;
   place-items: center;
-  width: 5rem;
-  height: 5rem;
-  border-radius: 50%;
-  background: var(--callout-fg);
-  color: var(--callout-bg);
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: none;
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: #fff;
+  transition: background var(--dur-2) var(--ease);
+}
+
+.contact-orbit svg {
   transition: transform var(--dur-2) var(--ease);
 }
 
-.contact-orbit:hover {
-  color: var(--callout-bg);
-  transform: rotate(45deg);
+/* The arrow and the address are the same link, so they answer together. */
+.contact-orbit:hover,
+.contact-links:has(.contact-address:hover) .contact-orbit {
+  background: var(--ink);
+  color: #fff;
 }
 
-.contact-address {
-  grid-column: 1 / -1;
-  width: fit-content;
-  font: 0.8rem var(--face-mono);
-  color: var(--callout-fg);
-  text-decoration-color: color-mix(in oklab, var(--callout-fg) 40%, transparent);
-  overflow-wrap: anywhere;
+.contact-orbit:hover svg,
+.contact-links:has(.contact-address:hover) .contact-orbit svg {
+  transform: translate(2px, -2px);
 }
 
-.contact-address:hover {
-  color: var(--callout-fg);
-  text-decoration-color: currentColor;
-}
-
-@media (max-width: 62rem) {
-  .home-hero h1 {
-    font-size: clamp(3.5rem, 8vw, 5.5rem);
-  }
-
-  .band-overline {
-    font-size: 0.54rem;
-  }
-}
+/* — Narrower ———————————————————————————————————————————————— */
 
 @media (max-width: 46rem) {
-  .hero-location {
-    display: none;
-  }
-
-  .home-hero-body {
-    padding-block: 2.75rem 2rem;
-  }
-
-  .home-hero h1 {
-    font-size: clamp(3rem, 14.7vw, 6rem);
-  }
-
-  .home-headline {
-    font-size: 2rem;
-  }
-
-  .band-bottomline > span {
-    max-width: 25ch;
-    line-height: 1.8;
-  }
-
-  .band-bottomline a {
-    gap: 0.7rem;
-    font-size: 0.5rem;
-  }
-
   .affiliation-inner {
-    flex-wrap: wrap;
-    gap: 1rem;
-    padding-block: 1.35rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
   }
 
   .affiliation-inner > a {
-    margin-left: 3.25rem;
-    font-size: 0.73rem;
+    margin-left: 3.75rem;
   }
 
-  .about-grid,
-  .focus-grid {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
+  .contact-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
   }
 
-  .focus-number {
-    margin-bottom: 0.8rem;
-  }
-
-  .home-contact {
-    margin-bottom: 3rem;
-    gap: 1.5rem 0.75rem;
-  }
-
-  .contact-orbit {
-    width: 3rem;
-    height: 3rem;
-  }
-
-  .contact-orbit svg {
-    width: 1.6rem;
-    height: 1.6rem;
-  }
-}
-
-@media print {
-  .home-hero-body {
-    padding-block: 1rem;
-  }
-
-  .band-bottomline,
-  .home-hero .hero-actions,
-  .home-status,
-  .contact-orbit {
-    display: none;
-  }
-
-  .home-contact {
-    border: 1px solid #aaa;
+  .contact-address {
+    font-size: min(4.9vw, 1.5rem);
   }
 }

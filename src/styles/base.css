@@ -13,7 +13,7 @@ html {
   /* Keeps anchor targets clear of the sticky header. This is the only offset
      an anchor jump should get: a `scroll-margin-top` on the target adds to
      it rather than replacing it. */
-  scroll-padding-top: 6rem;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
 }
 
 /* Smooth scrolling is for jumps within a page — the table of contents,
@@ -48,21 +48,9 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
-}
-
-/* A film of grain across the page ground — one inline SVG turbulence, no
-   image request — so large flat areas don't band.
-   
-   Deliberately *behind* the content (z-index: -1) and with no `mix-blend-mode`,
-   so it costs one static layer. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* A web address or a word too long for its line breaks, instead of making
+     the page scroll sideways. */
+  overflow-wrap: break-word;
 }
 
 main {
@@ -117,8 +105,10 @@ b {
   font-weight: 560;
 }
 
-em {
-  font-style: italic;
+/* Raised without pushing the lines apart. */
+sup,
+sub {
+  line-height: 0;
 }
 
 small {
@@ -213,6 +203,13 @@ img,
 svg {
   display: block;
   max-width: 100%;
+}
+
+/* Images carry their full size as attributes, which is how the browser keeps
+   their place while they load. Without this a photo narrowed to the column
+   keeps the height it was taken at. */
+img {
+  height: auto;
 }
 
 button {
@@ -320,7 +317,12 @@ html {
   *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
     scroll-behavior: auto !important;
+
+    /* None, and not very short ones. Every element transitions `all` by default,
+       only in no time. Given a duration, however small, all of them would do it
+       for real: a font size that follows the window would arrive one frame late,
+       and scripts that measure the new layout would read the old one. */
+    transition: none !important;
   }
 }

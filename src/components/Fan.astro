@@ -1,0 +1,94 @@
+---
+import { at, bundles, followed, histogram, model, range, signed, trace } from '../lib/paths';
+import Icon from './Icon.astro';
+
+/**
+ * A year of prices, simulated: a few dozen of the ways it could go, one of them
+ * followed to the end, and how all the ends are spread. See lib/paths.ts for the
+ * model, and scripts/fan.ts for what happens when it is pointed at.
+ *
+ * The lines are drawn in days and tenths of a percent, and stretched to whatever
+ * room there is, without the ink getting thicker. The type is not part of the
+ * drawing, so it stays the size it is.
+ */
+const height = (range.top - range.bottom) * 10;
+const lines = bundles(64, 8, 41);
+const ends = histogram(20000, 7);
+const last = (followed.at(-1) ?? 0) / 10;
+
+const returns = [60, 40, 20, 0, -20, -40];
+/* A year has four quarters, and a quarter 63 trading days. */
+const quarters = [0, 1, 2, 3, 4].map((q) => (q * model.days) / 4);
+---
+
+<div class="fan" data-fan>
+  <div class="fan-plot" aria-hidden="true">
+    {returns.map((r) => (
+      <span class:list={['fan-level', r === 0 && 'is-zero']} style={`top:${at(r)}`} />
+    ))}
+
+    <svg
+      class="fan-paths"
+      viewBox={`0 ${-range.top * 10} ${model.days} ${height}`}
+      preserveAspectRatio="none"
+      focusable="false"
+    >
+      {lines.map((d) => (
+        <path class="fan-line" d={d} />
+      ))}
+      <path class="fan-halo" d={trace(followed)}></path>
+      <path class="fan-followed" d={trace(followed)}></path>
+    </svg>
+
+    <span class="fan-start" style={`top:${at(0)}`}></span>
+    <span class="fan-end" style={`top:${at(last)}`}></span>
+  </div>
+
+  <div class="fan-spread" aria-hidden="true">
+    <svg
+      viewBox={`0 ${-range.top * 10} 100 ${height}`}
+      preserveAspectRatio="none"
+      focusable="false"
+    >
+      <path
+        d={ends
+          .map(({ from, to, share }) => {
+            const width = Math.round(share * 1000) / 10;
+            return `M0 ${-to * 10 + 3}h${width}v${(to - from) * 10 - 6}h${-width}z`;
+          })
+          .join('')}
+      ></path>
+    </svg>
+  </div>
+
+  <div class="fan-returns" aria-hidden="true">
+    {returns.map((r) => (
+      <span style={`top:${at(r)}`}>{signed(r)}</span>
+    ))}
+    <b style={`top:${at(last)}`}>{signed(last, 1)}</b>
+  </div>
+
+  <div class="fan-days" aria-hidden="true">
+    {quarters.map((day) => (
+      <span style={`left:${(day / model.days) * 100}%`}>{day}</span>
+    ))}
+  </div>
+
+  <p class="fan-note">
+    <span class="formula" aria-hidden="true">
+      <i>S</i>(<i>t</i>) = <i>S</i>
+      <sub>0</sub> exp{'{'}(<i>μ</i> − ½<i>σ</i>
+      <sup>2</sup>)<i>t</i>+ <i>σW</i>(<i>t</i>){'}'}
+    </span>
+    <span class="fan-source">
+      <span aria-hidden="true">simulated</span>
+      <button class="fan-again" type="button" aria-label="Simulate again" title="Simulate again">
+        <Icon name="again" />
+      </button>
+    </span>
+  </p>
+</div>
+
+<script>
+  import '../scripts/fan';
+</script>

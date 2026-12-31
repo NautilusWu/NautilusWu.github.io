@@ -1,15 +1,20 @@
 /* ==========================================================================
    Design tokens
    --------------------------------------------------------------------------
-   One palette for every page: green-black ink, a warm off-white ground, and a
-   single signature lime. Neutrals are tinted toward the ink's green (hue
-   ~170) rather than blue, so the dark bands, the text, and the hairlines all
-   read as one family.
+   Two inks on white, the way a research note is printed: a blue, and a gold
+   that is used for one thing at a time. Both universities on the resume have
+   those same two colours, which is why it is these.
+
+   - The blue is ground, type, and data. `--field` is a surface of it, `--ink`
+     is what the figures are drawn in, `--fg` is nearly black with a trace of it.
+   - The gold, `--mark`, is for one thing at a time: whatever a figure is about
+     (the one path that is followed, today on a time axis), where you are on the
+     site, and the full stop a title ends on. Never decoration.
 
    Every value a component needs is declared on `:root` first. The dark block
    only *re-points* those same names, so no component ever has to know which
-   theme is active — and `.band`, the dark strip that opens every page, reuses
-   the dark values so anything placed inside it (buttons, tags, notes, links)
+   theme is active — and the surfaces that are blue in both themes reuse the
+   dark values, so anything placed on them (buttons, tags, notes, links)
    adapts on its own.
    ========================================================================== */
 
@@ -17,127 +22,153 @@
   color-scheme: light;
 
   /* — Surfaces, from furthest back to furthest forward — */
-  --bg: oklch(98.4% 0.006 110);
-  --bg-sunk: oklch(96.2% 0.009 115);
-  --surface: oklch(99.7% 0.003 110);
-  --surface-2: oklch(97% 0.008 115);
+  --bg: oklch(100% 0 264);
+  --bg-sunk: oklch(97.2% 0.008 264);
+  --surface: oklch(100% 0 264);
+  --surface-2: oklch(95.6% 0.012 264);
 
   /* — Text, from loudest to quietest — */
-  --fg: oklch(22% 0.018 170);
-  --fg-2: oklch(37% 0.016 170);
-  --fg-3: oklch(51% 0.014 170);
-  --fg-4: oklch(64% 0.012 170);
+  --fg: oklch(20.5% 0.05 264);
+  --fg-2: oklch(38% 0.045 264);
+  --fg-3: oklch(50% 0.04 264);
+  --fg-4: oklch(64% 0.032 264);
 
-  /* — Linework. The whole design is built out of hairlines. — */
-  --hair: oklch(22% 0.018 170 / 0.11);
-  --hair-2: oklch(22% 0.018 170 / 0.2);
-  --hair-3: oklch(22% 0.018 170 / 0.34);
+  /* — Linework — */
+  --hair: oklch(28% 0.06 264 / 0.13);
+  --hair-2: oklch(28% 0.06 264 / 0.24);
+  --hair-3: oklch(28% 0.06 264 / 0.42);
 
-  /* — Accents. `--accent` is the text-safe green for links and marks on the
-       light ground; `--lime` is the signature fill. — */
-  --accent: oklch(46% 0.12 133);
-  --accent-soft: oklch(46% 0.12 133 / 0.1);
-  --accent-line: oklch(46% 0.12 133 / 0.35);
-  --warm: oklch(76% 0.17 128);
-  --lime: #c6f18a;
-  --lime-hover: #d5f5ac;
-  --lime-ink: #172016;
+  /* — The two inks — */
+  --ink: oklch(45% 0.18 263);
+  --ink-soft: oklch(45% 0.18 263 / 0.36);
+  --ink-wash: oklch(45% 0.18 263 / 0.16);
+  --mark: oklch(76.5% 0.162 75);
+  --mark-fg: oklch(20.5% 0.05 264);
 
-  /* The dark strip at the top of every page, and the light-lime call-out. */
-  --band-bg: oklch(21% 0.018 172);
-  --callout-bg: #d5edb5;
-  --callout-fg: #1a281b;
-  --callout-muted: #475c3c;
-  --callout-accent: #4d7930;
+  --accent: oklch(43% 0.17 263);
+  --accent-soft: oklch(76.5% 0.162 75 / 0.35);
+  --accent-line: oklch(43% 0.17 263 / 0.35);
 
-  /* The lift a card gets on hover — cards, experience entries, the pager. */
-  --shadow-hover: 0 8px 24px -18px var(--fg-3);
+  /* The blue that opens every page, and the darker one that closes it. */
+  --field: oklch(27.5% 0.115 264);
+  --deep: oklch(18% 0.06 264);
 
-  --grain-opacity: 0.028;
+  --edge-shadow: color-mix(in oklab, var(--fg) 22%, transparent);
 }
 
-/* Dark theme, and the always-dark band. A selector list rather than two
-   copies, so the band can never drift from the dark theme. */
+/* The dark theme, and what stands on blue in both themes: the text that opens
+   a page, the brand over it, the mobile menu, the footer, and any section that
+   asks for it. A selector list rather than copies, so none of them can drift
+   from the dark theme. */
 :root[data-theme='dark'],
-.band {
+.site-header[data-on-band],
+.site-footer,
+.drawer,
+.is-field {
   color-scheme: dark;
 
-  --bg: oklch(23% 0.018 172);
-  --bg-sunk: oklch(20% 0.017 172);
-  --surface: oklch(26% 0.02 170);
-  --surface-2: oklch(29% 0.021 170);
+  --bg: oklch(16% 0.036 264);
+  --bg-sunk: oklch(19.5% 0.046 264);
+  --surface: oklch(21.5% 0.052 264);
+  --surface-2: oklch(25.5% 0.06 264);
 
-  --fg: oklch(96.5% 0.012 115);
-  --fg-2: oklch(83% 0.017 160);
-  --fg-3: oklch(74% 0.02 163);
-  --fg-4: oklch(61% 0.02 165);
+  --fg: oklch(97.5% 0.006 264);
+  --fg-2: oklch(86.5% 0.03 264);
+  --fg-3: oklch(76% 0.052 264);
+  --fg-4: oklch(62% 0.06 264);
 
-  --hair: oklch(95% 0.02 150 / 0.12);
-  --hair-2: oklch(95% 0.02 150 / 0.2);
-  --hair-3: oklch(95% 0.02 150 / 0.34);
+  --hair: oklch(90% 0.05 264 / 0.16);
+  --hair-2: oklch(90% 0.05 264 / 0.28);
+  --hair-3: oklch(90% 0.05 264 / 0.46);
 
-  --accent: #c6f18a;
-  --accent-soft: rgb(198 241 138 / 0.12);
-  --accent-line: rgb(198 241 138 / 0.4);
-  --warm: #c6f18a;
+  --ink: oklch(74% 0.118 264);
+  --ink-soft: oklch(74% 0.118 264 / 0.4);
+  --ink-wash: oklch(74% 0.118 264 / 0.2);
+  --mark: oklch(84.5% 0.162 84);
 
-  --grain-opacity: 0.05;
+  --accent: oklch(81% 0.09 264);
+  --accent-line: oklch(81% 0.09 264 / 0.45);
 }
 
 :root[data-theme='dark'] {
-  /* A touch deeper than the dark page, so the band still reads as a band. */
-  --band-bg: oklch(19% 0.017 172);
-  --callout-bg: oklch(30% 0.055 135);
-  --callout-fg: oklch(96% 0.03 125);
-  --callout-muted: oklch(84% 0.04 130);
-  --callout-accent: #c6f18a;
+  --accent-soft: oklch(84.5% 0.162 84 / 0.28);
+  --field: oklch(28.5% 0.118 264);
+  --deep: oklch(12.5% 0.03 264);
+  --edge-shadow: rgb(0 0 0 / 0.6);
+}
+
+/* What the page itself is set in, whichever theme that is. A custom property is
+   worked out where it is declared, so these keep the root's values all the way
+   down, and something that has been turned blue can be turned back. */
+:root {
+  --page-bg: var(--bg);
+  --page-fg: var(--fg);
+  --page-fg-2: var(--fg-2);
+  --page-hair: var(--hair);
+  --page-hair-2: var(--hair-2);
+  --page-hair-3: var(--hair-3);
+  --page-mark: var(--mark);
 }
 
 :root {
   /* — Type families. The `--font-*` values come from Astro's font pipeline
-       (see astro.config.mjs) and already include metric-matched fallbacks. — */
+       (see astro.config.mjs) and already include metric-matched fallbacks.
+       Writing has a voice of its own: a book face the reader's system already
+       has, so it costs no download. — */
   --face-display: var(--font-sans);
   --face-sans: var(--font-sans);
   --face-mono: var(--font-mono);
+  --face-serif:
+    'Iowan Old Style', 'Palatino Linotype', Palatino, 'Noto Serif', Georgia, 'Songti SC',
+    'Noto Serif CJK SC', serif;
 
   /* — Fluid type scale, ~1.22 ratio, 20rem → 90rem viewport — */
-  --step--2: clamp(0.694rem, 0.683rem + 0.057vw, 0.729rem);
-  --step--1: clamp(0.833rem, 0.809rem + 0.122vw, 0.907rem);
+  --step--1: clamp(0.875rem, 0.85rem + 0.11vw, 0.94rem);
   --step-0: clamp(1rem, 0.957rem + 0.217vw, 1.132rem);
   --step-1: clamp(1.2rem, 1.13rem + 0.351vw, 1.413rem);
-  --step-2: clamp(1.44rem, 1.331rem + 0.545vw, 1.771rem);
   --step-3: clamp(1.728rem, 1.563rem + 0.825vw, 2.228rem);
   --step-6: clamp(2.986rem, 2.485rem + 2.507vw, 4.502rem);
+
+  /* Dates, tags, and everything else in the monospaced face. */
+  --label: 0.75rem;
 
   /* — Space scale — */
   --space-xs: clamp(0.5rem, 0.48rem + 0.11vw, 0.57rem);
   --space-s: clamp(1rem, 0.96rem + 0.22vw, 1.13rem);
   --space-m: clamp(1.5rem, 1.43rem + 0.33vw, 1.7rem);
   --space-l: clamp(2rem, 1.91rem + 0.43vw, 2.26rem);
-  --space-xl: clamp(3rem, 2.87rem + 0.65vw, 3.4rem);
   --space-2xl: clamp(4rem, 3.83rem + 0.87vw, 4.53rem);
 
-  /* — Rhythm — */
-  --measure: 62ch;
+  /* — Rhythm —
+     Widths of text are in `em`, not `ch`. A `ch` is as wide as the zero of
+     whichever font is showing, so the column itself changed width, and broke
+     its lines elsewhere, at the moment Inter replaced its stand-in. In Inter
+     this is 62 characters. */
+  --measure: 39.11em;
   --gutter: clamp(1.25rem, 4vw, 3rem);
-  --shell: 74rem;
-  --section-gap: clamp(3.5rem, 6vw, 5.5rem);
+  --shell: 77rem;
+  --header-h: 5rem;
+  --section-gap: clamp(4.25rem, 7.4vw, 7rem);
 
-  /* — Shape. Small and squared-off: tags, buttons, cards. — */
-  --radius-xs: 4px;
-  --radius-sm: 7px;
-  --radius: 10px;
-  --radius-lg: 12px;
+  /* — The axis —
+     One vertical line for the whole site: the edge of the blue at the top of a
+     page, and below it, wherever there are two columns, the start of the second.
+     This much of the width of the page lies to its left. */
+  --axis: 0.525;
+
+  /* — Shape. Square, but for the last few pixels. — */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius: 6px;
   --radius-pill: 999px;
 
   /* — Motion. One easing vocabulary, used everywhere. — */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --dur-1: 140ms;
   --dur-2: 240ms;
   --dur-3: 420ms;
-  --dur-4: 720ms;
+  --dur-4: 620ms;
 
   --z-header: 60;
   --z-overlay: 90;

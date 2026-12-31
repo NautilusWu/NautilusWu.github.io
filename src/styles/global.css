@@ -3,20 +3,29 @@
    --------------------------------------------------------------------------
    Layered deliberately, cheapest-to-reason-about first:
 
+     fonts       → system stand-ins, shown until the web fonts arrive
      tokens      → custom properties only, no selectors that paint
      base        → element defaults and the page ground
-     layout      → the shell, bands, sections, grids
+     layout      → the shell, how a page opens, sections
+     figures     → everything that is plotted
      components  → every named UI piece
      prose       → long-form article typography
-     print       → the CV's printed form
+     portfolio   → the pieces only the home page has
+     resume      → the pieces only the resume has
+     motion      → how a page opens, scrolls in, and hands over to the next
+     print       → every page's printed form
 
    Vite inlines these at build time, so this costs one stylesheet.
    ========================================================================== */
 
+@import './fonts.css';
 @import './tokens.css';
 @import './base.css';
 @import './layout.css';
+@import './figures.css';
 @import './components.css';
 @import './prose.css';
 @import './portfolio.css';
+@import './resume.css';
+@import './motion.css';
 @import './print.css';

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Layout — the page shell, bands, sections, and the grids
+   Layout — the page shell, how a page opens, and its sections
    ========================================================================== */
 
 .shell {
@@ -7,51 +7,82 @@
   margin-inline: auto;
 }
 
-/* — Bands —————————————————————————————————————————————————————
-   The dark strip that opens every page — the home hero and each page header
-   alike. It re-declares the colour tokens (see tokens.css), so it stays dark
-   in both themes and everything inside it adapts without special cases. */
+/* — How a page opens ————————————————————————————————————————————
+   Blue up to the axis, with the type on it; beyond the axis the page's own
+   ground, with the figure. On a narrow or upright screen the two stand one above
+   the other, and a page without a figure is blue from edge to edge.
+
+   Both parts are cells of one grid, whose lines are the page's margins and the
+   axis, so nothing has to be measured to meet at them. */
 
 .band {
-  --bg: var(--band-bg);
+  --inner: min(var(--shell), 100% - var(--gutter) * 2);
+
   position: relative;
-  isolation: isolate;
-  overflow: clip;
-  background: var(--bg);
+  /* So that type can be sized by the width of the page (`cqw`). */
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(var(--gutter), 1fr)
+    [text-start] calc(var(--inner) * var(--axis)) [axis] calc(var(--inner) * (1 - var(--axis)))
+    [text-end] minmax(var(--gutter), 1fr)
+    [full-end];
+  /* It runs up behind the header. */
+  margin-top: calc(var(--header-h) * -1);
+}
+
+.band-field {
+  grid-row: 1;
+  grid-column: full-start / axis;
+  background: var(--field);
+}
+
+.band-text {
+  grid-row: 1;
+  grid-column: text-start / axis;
+  position: relative;
   color: var(--fg);
 }
 
-/* A faint measurement grid, fading in towards the right. */
-.band::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(var(--hair) 1px, transparent 1px),
-    linear-gradient(90deg, var(--hair) 1px, transparent 1px);
-  background-size: 68px 68px;
-  opacity: 0.2;
-  mask-image: linear-gradient(90deg, transparent 30%, black);
+.band-plot {
+  grid-row: 1;
+  grid-column: axis / text-end;
+  position: relative;
+  min-width: 0;
 }
 
-/* The mono line along the top (and, on the home page, the bottom) edge. */
-.band-overline,
-.band-bottomline {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.5rem;
-  font-family: var(--face-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--fg-3);
+.band.is-full .band-field {
+  grid-column: full-start / full-end;
 }
 
+.band.is-full .band-text {
+  grid-column: text-start / text-end;
+}
+
+/* The line above a page's title: where you are. */
 .band-overline {
-  padding-block: 1.8rem;
-  border-bottom: 1px solid var(--hair);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.9rem;
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 450;
+  color: var(--fg-2);
+}
+
+.band-overline > * + * {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.band-overline > * + *::before {
+  content: '';
+  width: 1.75rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
 }
 
 .band-overline a {
@@ -59,110 +90,365 @@
 }
 
 .band-overline a:hover {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 /* — Page headers ————————————————————————————————————————————— */
 
-.page-hero-body {
-  padding-block: clamp(2.75rem, 6vw, 4.75rem) clamp(2.5rem, 5vw, 4rem);
+.page-hero {
+  --top: calc(var(--header-h) + clamp(1.75rem, 3vw, 2.75rem));
+  --inset: clamp(2rem, 4vw, 3.5rem);
 }
 
+/* A figure needs less of a margin to the blue than a column of text does. */
+.page-hero:has(.career) {
+  --inset: clamp(1.5rem, 2.6vw, 2.25rem);
+}
+
+.page-hero .band-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3.5rem;
+  min-height: clamp(35rem, 46vw, 42rem);
+  padding: var(--top) clamp(2rem, 5vw, 4.5rem) clamp(2.75rem, 4.4vw, 4rem) 0;
+}
+
+.page-hero .band-plot {
+  padding: var(--top) 0 clamp(2.75rem, 4.4vw, 4rem) var(--inset);
+}
+
+/* Large type starts a little to the right of where it is set, by the space every
+   letter brings along; pulled back, its stems stand in line with the text. */
 .page-hero h1 {
-  max-width: 22ch;
-  font-size: clamp(2.6rem, 5.6vw, 4.6rem);
-  font-weight: 650;
-  line-height: 1;
-  letter-spacing: -0.06em;
+  margin-left: -0.045em;
+  font-size: clamp(3rem, 6.4vw, 6rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.048em;
 }
 
-/* The lime full stop is the site's signature, from the home page's name. */
+/* The moving part of a heading; the heading around it is the mask it rises
+   from (see motion.css). */
+.title-line {
+  display: block;
+}
+
+/* See TitleDot.astro. An empty inline block stands on the baseline by itself,
+   which is what puts the disc there in every font. */
 .title-dot {
-  color: var(--accent);
+  position: relative;
+  display: inline-block;
+  width: 0.24em;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: transparent;
+}
+
+/* In whole pixels. A fraction of one would be rounded off, one way across and
+   perhaps the other way down, and the disc would not be round. */
+.title-dot i {
+  display: inline-block;
+  width: 0.17em;
+  width: round(0.17em, 1px);
+  aspect-ratio: 1;
+  margin-left: 0.07em;
+  border-radius: 50%;
+  background: var(--mark);
+}
+
+@media (forced-colors: active) {
+  .title-dot {
+    width: auto;
+    color: inherit;
+  }
+
+  .title-dot i {
+    display: none;
+  }
 }
 
 /* Two classes deep so it beats the components' own `margin: 0` resets
    (`.tags`, `.note`), which load after this file. */
 .page-hero .page-hero-body > * + * {
-  margin-top: 1.5rem;
+  margin-top: 1.6rem;
 }
 
 .page-hero-lede {
-  max-width: 54ch;
-  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.12rem);
-  line-height: 1.7;
+  max-width: 34em;
+  font-size: clamp(1.05rem, 0.98rem + 0.3vw, 1.2rem);
+  line-height: 1.6;
   color: var(--fg-2);
+}
+
+/* An article opens with its title alone. */
+.band.is-full .band-text {
+  min-height: clamp(23rem, 31vw, 29rem);
+  padding-right: 0;
+}
+
+.band.is-full .page-hero-body {
+  max-width: 58rem;
+}
+
+/* Writing has a voice of its own, from its headline down. */
+.is-writing :is(.page-hero h1, .section-title),
+.section.is-writing .section-title {
+  font-family: var(--face-serif);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+}
+
+/* A page that is nothing but its header: it runs on down to the footer instead
+   of leaving a strip of page between the two. */
+:is(.hero-only, .writing-page) {
+  display: flex;
+  flex-direction: column;
+}
+
+:is(.hero-only, .writing-page) > .band {
+  flex: 1 0 auto;
+}
+
+/* — A title on the zero line —
+   On the home page and the 404 the title stands on the zero line of the figure
+   beside it, and the figure starts where the title stops. `--zero` is how far
+   down the line is. A plot shows 66% up and 44% down, so its zero is 60% of the
+   way down it. */
+@media (min-width: 60rem) {
+  :is(.home-hero, .hero-only > .band) .band-field::after {
+    content: '';
+    position: absolute;
+    top: var(--zero);
+    left: 0;
+    width: calc((100cqw - var(--inner)) / 2 + var(--inner) * var(--axis));
+    height: 1px;
+    background: oklch(100% 0 264 / 0.5);
+  }
+
+  :is(.home-hero, .hero-only > .band) .band-plot {
+    padding: calc(var(--header-h) + 1rem) 0 0;
+  }
+
+  :is(.home-hero, .hero-only > .band) .fan {
+    --plot-h: calc((var(--zero) - var(--header-h) - 1rem) / 0.6);
+  }
+
+  .hero-only > .band {
+    --zero: 21.5rem;
+  }
+
+  .hero-only .band-text {
+    display: grid;
+    grid-template-rows: calc(var(--zero) - var(--top)) auto 1fr;
+    gap: 0;
+  }
+
+  .hero-only .page-hero-body {
+    display: contents;
+  }
+
+  .hero-only :is(.band-overline, h1) {
+    grid-area: 1 / 1;
+    align-self: start;
+  }
+
+  /* Down to its baseline: what is left of the line box below that. */
+  .hero-only .page-hero h1 {
+    align-self: end;
+    margin-bottom: -0.1262em;
+  }
+
+  .hero-only .page-hero-lede {
+    margin-top: 2.25rem;
+  }
+
+  .hero-only .hero-actions {
+    align-self: start;
+  }
+}
+
+/* On /writing the title stays while the posts go by. */
+@media (min-width: 60rem) {
+  .writing-page .page-hero-body {
+    position: sticky;
+    top: calc(var(--header-h) + 2.75rem);
+  }
+
+  .writing-page .band-text {
+    justify-content: flex-start;
+    gap: clamp(3rem, 8vw, 7rem);
+  }
+
+  .writing-page .band-plot {
+    padding-bottom: var(--section-gap);
+  }
+}
+
+.all-posts {
+  container: all-posts / inline-size;
+}
+
+.all-posts-head {
+  display: grid;
+  gap: 1.25rem 2rem;
+  margin-bottom: 2.25rem;
+}
+
+/* The topics stand beside the title where there is clearly room for them. Left to
+   `flex-wrap`, they changed places on some screens when Inter arrived. */
+@container all-posts (min-width: 29rem) {
+  .all-posts-head {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .all-posts-head .tags {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 59.99rem) {
+  .band {
+    grid-template-columns:
+      [full-start] var(--gutter) [text-start axis] minmax(0, 1fr) [text-end] var(--gutter)
+      [full-end];
+  }
+
+  .band :is(.band-field, .band-text) {
+    grid-row: 1;
+  }
+
+  .band .band-field {
+    grid-column: full-start / full-end;
+  }
+
+  .band .band-text {
+    grid-column: text-start / text-end;
+  }
+
+  .band .band-plot {
+    grid-row: 2;
+    grid-column: text-start / text-end;
+  }
+
+  .page-hero .band-text,
+  .band.is-full .band-text {
+    min-height: 0;
+    gap: clamp(3rem, 14vw, 6rem);
+    padding: calc(var(--header-h) + 1.5rem) 0 2.75rem;
+  }
+
+  .page-hero .band-plot {
+    padding: 2.5rem 0 1rem;
+  }
+
+  .page-hero h1 {
+    font-size: clamp(3rem, 13.4vw, 6.5rem);
+  }
 }
 
 /* — Sections ————————————————————————————————————————————————
-   Every section, on every page: a hairline on top, then a mono kicker
-   ("01 / SELECTED WORK"), a bold title, and an optional aside on the right. */
+   Each under a rule across the page, the way the parts of a report are: a small
+   label, a title, and on the other side of the axis whatever goes with it. */
 
 .section {
+  position: relative;
   padding-block: var(--section-gap);
-  border-top: 1px solid var(--hair);
 }
 
-.section:first-child {
-  border-top: 0;
+.section-inner {
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--fg);
+}
+
+.section.is-tinted {
+  background: var(--bg-sunk);
+}
+
+.section.is-field {
+  background: var(--field);
+  color: var(--fg);
+}
+
+.section.is-field .section-inner {
+  border-top-color: var(--hair-3);
+}
+
+/* Two sections on the same ground share the space between them. */
+.section:not(.is-tinted, .is-field) + .section:not(.is-tinted, .is-field),
+.section.is-tinted + .section.is-tinted {
+  padding-top: 0;
 }
 
 .section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.25rem 2rem;
-  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+  display: grid;
+  grid-template-columns: calc(var(--axis) * 100%) minmax(0, 1fr);
+  align-items: end;
+  margin-bottom: clamp(2.25rem, 4vw, 3.5rem);
+}
+
+.section-head > :first-child {
+  padding-right: 2rem;
 }
 
 .section-kicker {
-  margin: 0 0 1rem;
-  font-family: var(--face-mono);
-  font-size: 0.63rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  margin: 0 0 clamp(1.5rem, 3vw, 2.5rem);
+  font-size: var(--step--1);
   color: var(--fg-3);
 }
 
+.section-kicker span {
+  font-family: var(--face-mono);
+  font-size: 0.93em;
+  color: var(--fg);
+}
+
 .section-title {
-  font-size: clamp(2rem, 3.8vw, 3rem);
-  font-weight: 620;
-  line-height: 1.06;
-  letter-spacing: -0.055em;
+  margin-left: -0.035em;
+  font-size: clamp(2.1rem, 3.7vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
 }
 
 .section-aside {
-  max-width: 36ch;
   margin: 0;
-  font-size: var(--step--1);
-  line-height: 1.65;
+  line-height: 1.55;
   color: var(--fg-2);
+}
+
+/* A line break that only the wide layout has room for. */
+@media (max-width: 64rem) {
+  .section-aside br {
+    display: none;
+  }
 }
 
 .section-body > * + * {
   margin-top: var(--space-m);
 }
 
-/* — Grids ——————————————————————————————————————————————————— */
+@media (min-width: 60rem) {
+  .is-beside > .section-inner {
+    display: grid;
+    grid-template-columns: calc(var(--axis) * 100%) minmax(0, 1fr);
+    align-items: start;
+  }
 
-.grid {
-  display: grid;
-  gap: clamp(0.9rem, 1.6vw, 1.4rem);
+  .is-beside .section-head {
+    display: block;
+    margin-bottom: 0;
+  }
 }
 
-/* `auto-fill` rather than `auto-fit`: an empty track is kept, so a single card
-   stays one column wide instead of stretching across the row, and four cards
-   land as 2x2 instead of 3 + an orphan. */
-.grid-2 {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-}
+@media (max-width: 46rem) {
+  .section-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
 
-.grid-3 {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-}
-
-/* Even vertical rhythm for a run of paragraphs. */
-.stack-m > * + * {
-  margin-top: var(--space-s);
+  .section-head > :first-child {
+    padding-right: 0;
+  }
 }

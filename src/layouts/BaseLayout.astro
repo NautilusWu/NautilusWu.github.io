@@ -11,16 +11,17 @@ interface Props {
   ogRoute?: string;
   ogType?: 'website' | 'article';
   noindex?: boolean;
-  /** Home page: everything runs edge to edge, and lays out its own shell. */
-  bleed?: boolean;
+  /** How the page opens, for the header that lies on it: with the blue up to
+      the axis, or from edge to edge. */
+  opening?: 'split' | 'full';
   class?: string;
 }
 
-const { bleed = false, class: className, ...head } = Astro.props;
+const { class: className, opening = 'split', ...head } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-opening={opening}>
   <head>
     <BaseHead {...head} />
     <ClientRouter />
@@ -38,17 +39,11 @@ const { bleed = false, class: className, ...head } = Astro.props;
         screen-reader users get no announcement and the link does not really
         skip anything. It is not in the tab order — only a programmatic or
         fragment target. */}
-    <main id="main" tabindex="-1" class={className} transition:name="main-content">
-      {/* The page header band (see PageHeader) runs edge to edge, above the
-          shell that holds the rest of the page. */}
+    <main id="main" tabindex="-1" class={className}>
+      {/* Nothing here adds a margin: bands and sections run from edge to edge, and
+          each brings a `.shell` that holds its own content to the page width. */}
       <slot name="hero" />
-      {bleed ? (
-        <slot />
-      ) : (
-        <div class="shell">
-          <slot />
-        </div>
-      )}
+      <slot />
     </main>
 
     <Footer />

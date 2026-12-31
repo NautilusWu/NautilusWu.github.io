@@ -1,11 +1,21 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Band from '../components/Band.astro';
+import Fan from '../components/Fan.astro';
 import Section from '../components/Section.astro';
+import Timeline from '../components/Timeline.astro';
+import TitleDot from '../components/TitleDot.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import Icon from '../components/Icon.astro';
+import Quantize from '../components/figures/Quantize.astro';
+import WalkForward from '../components/figures/WalkForward.astro';
+import RoundTrip from '../components/figures/RoundTrip.astro';
+import FreeThrow from '../components/figures/FreeThrow.astro';
+import Opinions from '../components/figures/Opinions.astro';
+import Sweep from '../components/figures/Sweep.astro';
 import { profile, contact, focus, education, interests, now } from '../data/site';
-import { formatPeriod, workRoles } from '../lib/experience';
+import { workRoles } from '../lib/experience';
 import { formatDate } from '../lib/format';
 import { readingStats } from '../lib/reading-time';
 
@@ -16,58 +26,64 @@ const posts = (await getCollection('writing', ({ data }) => !data.draft))
 /* The overview shows the most recent work and teaching; /resume has it all. */
 const recentRoles = workRoles.slice(0, 4);
 
+/* Each focus has a figure of its own, in the order of `focus` in site.ts, and so
+   does each interest, found by its icon. */
+const focusFigures = [Quantize, WalkForward, RoundTrip];
+const interestFigures = { basketball: FreeThrow, book: Opinions, pot: Sweep };
+
 /* Sections number themselves, so hiding one (Writing, while there are no
    posts) never leaves a gap in the sequence. */
 let section = 0;
-const nextIndex = () => String(++section).padStart(2, '0');
+const nextIndex = () => ++section;
 ---
 
-<BaseLayout bleed>
-  <section class="home-hero band" aria-labelledby="intro-title">
-    <div class="shell">
-      <div class="band-overline">
-        <span>Builder. Learner. Curious by default.</span>
-        <span class="hero-location">
-          {profile.location} <span aria-hidden="true">↗</span>
-        </span>
-      </div>
-
-      <div class="home-hero-body">
-        <h1 id="intro-title">
+<BaseLayout>
+  <Band slot="hero" tag="section" class="home-hero" aria-labelledby="intro-title">
+    <div class="home-hero-name">
+      <p class="band-overline">Builder. Learner. Curious by default.</p>
+      <h1 id="intro-title">
+        <span class="title-line">
           {profile.name}
-          <span class="title-dot" aria-hidden="true">
-            .
-          </span>
-        </h1>
-        <p class="home-headline">
-          <span>{profile.tagline}</span>
-        </p>
-        {profile.taglineZh && (
-          <p class="home-subline" lang="zh-Hans">
-            {profile.taglineZh}
-          </p>
-        )}
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="/resume">
-            View résumé <Icon name="arrow" class="icon-arrow" />
-          </a>
-        </div>
-        {profile.status && (
-          <p class="home-status">
-            <span aria-hidden="true" />
-            {profile.status}
-          </p>
-        )}
-      </div>
+          <TitleDot silent />
+        </span>
+      </h1>
+    </div>
 
-      <div class="band-bottomline">
-        <span>{profile.discipline.join(' / ')}</span>
+    <div class="home-hero-body band-body">
+      <p class="home-headline">{profile.tagline}</p>
+      {profile.taglineZh && (
+        <p class="home-subline" lang="zh-Hans">
+          {profile.taglineZh}
+        </p>
+      )}
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/resume">
+          View résumé <Icon name="arrow" class="icon-arrow" />
+        </a>
+      </div>
+      {profile.status && <p class="home-status">{profile.status}</p>}
+    </div>
+
+    {/* One element each, slash included, so a narrow screen breaks the line
+        between them and not inside "Full-Stack". */}
+    <p class="home-discipline">
+      {profile.discipline.map((name, i, all) => (
+        <Fragment>
+          <span>{i < all.length - 1 ? `${name} /` : name}</span>{' '}
+        </Fragment>
+      ))}
+    </p>
+
+    <Fragment slot="plot">
+      <Fan />
+      <p class="home-plot-foot">
+        <span>{profile.location}</span>
         <a href="#about">
           Scroll to explore <span aria-hidden="true">↓</span>
         </a>
-      </div>
-    </div>
-  </section>
+      </p>
+    </Fragment>
+  </Band>
 
   <div class="affiliation-strip">
     <div class="shell affiliation-inner">
@@ -86,110 +102,134 @@ const nextIndex = () => String(++section).padStart(2, '0');
     </div>
   </div>
 
-  <div class="shell">
-    <Section index={nextIndex()} label="About me" title="A little about me." id="about">
-      <div class="about-grid">
-        <div class="stack-m" data-reveal>
-          {profile.bio.map((paragraph) => (
-            <p>{paragraph}</p>
-          ))}
-        </div>
+  <Section
+    index={nextIndex()}
+    label="About me"
+    title="A little about me."
+    id="about"
+    layout="beside"
+    class="home-about"
+  >
+    <div class="about-text" data-reveal>
+      {profile.bio.map((paragraph) => (
+        <p>{paragraph}</p>
+      ))}
+    </div>
 
-        <aside class="now-card" data-reveal style="--reveal-delay:80ms" aria-label="Now">
-          <p class="now-stamp">
-            Now · updated <time datetime={now.updated}>{formatDate(new Date(now.updated))}</time>
-          </p>
-          <ul class="now-list">
-            {now.items.map((item) => (
-              <li>{item}</li>
-            ))}
-          </ul>
-        </aside>
-      </div>
-    </Section>
-
-    <Section index={nextIndex()} label="Experience" title="Where I've worked and taught.">
-      <a slot="aside" class="link-arrow" href="/resume">
-        Full resume
-      </a>
-      <div class="deflist">
-        {recentRoles.map((role) => (
-          <div class="defrow" data-reveal>
-            <span class="defkey">{formatPeriod(role)}</span>
-            <ul class="defval glance">
-              <li>
-                <strong>{role.role}</strong>
-                <span class="glance-meta">
-                  {role.org} · {role.location}
-                </span>
-              </li>
-            </ul>
-          </div>
+    <aside class="now" data-reveal aria-label="Now">
+      <p class="now-stamp">
+        Now · updated <time datetime={now.updated}>{formatDate(new Date(now.updated))}</time>
+      </p>
+      <ul class="now-list">
+        {/* "AI + X" stays on one line. */}
+        {now.items.map((item) => (
+          <li>{item.replaceAll(' + ', '\u00a0+\u00a0')}</li>
         ))}
-      </div>
-    </Section>
+      </ul>
+    </aside>
+  </Section>
 
-    <Section index={nextIndex()} label="At the intersection" title="Three ways I think.">
-      <Fragment slot="aside">
-        Understand the problem, pick the right tool,
-        <br />
-        and ship something that works.
-      </Fragment>
-      <div class="focus-grid">
-        {focus.map((item, index) => (
-          <article class="focus-item" data-reveal style={`--reveal-delay:${index * 70}ms`}>
-            <span class="focus-number">0{index + 1}</span>
-            <h3>{item.title}</h3>
+  <Section
+    index={nextIndex()}
+    label="Experience"
+    title="Where I've worked and taught."
+    ground="tint"
+  >
+    <a slot="aside" class="link-arrow" href="/resume">
+      Full resume
+    </a>
+    <Timeline roles={recentRoles} />
+  </Section>
+
+  <Section index={nextIndex()} label="At the intersection" title="Three ways I think.">
+    <Fragment slot="aside">
+      Understand the problem, pick the right tool, <br />
+      and ship something that works.
+    </Fragment>
+    <div class="figures">
+      {focus.map((item, index) => {
+        const Figure = focusFigures[index];
+        return (
+          <article class="figure-card" data-reveal>
+            <div class="figure-frame">{Figure && <Figure />}</div>
+            <h3>
+              <span class="figure-number">0{index + 1}</span>
+              {item.title}
+            </h3>
             <p>{item.body}</p>
-            <p class="focus-tools">{item.tags.join(' / ')}</p>
+            <p class="figure-tools">{item.tags.join(' / ')}</p>
           </article>
+        );
+      })}
+    </div>
+  </Section>
+
+  {posts.length > 0 && (
+    <Section
+      index={nextIndex()}
+      label="Writing"
+      title="Thinking out loud."
+      ground="tint"
+      class="is-writing"
+    >
+      <a slot="aside" class="link-arrow" href="/writing">
+        All writing
+      </a>
+      <div class="posts">
+        {posts.map((post) => (
+          <ArticleCard post={post} readingTime={readingStats(post.body).minutes} />
         ))}
       </div>
     </Section>
+  )}
 
-    {posts.length > 0 && (
-      <Section index={nextIndex()} label="Writing" title="Thinking out loud.">
-        <a slot="aside" class="link-arrow" href="/writing">
-          All writing
-        </a>
-        <div class="grid grid-2">
-          {posts.map((post) => (
-            <ArticleCard post={post} readingTime={readingStats(post.body).minutes} />
-          ))}
-        </div>
-      </Section>
-    )}
-
-    <Section index={nextIndex()} label="Outside work" title="Away from the keyboard.">
-      <div class="grid grid-3">
-        {interests.map((item, index) => (
-          <article class="card" data-reveal style={`--reveal-delay:${index * 70}ms`}>
-            <Icon name={item.icon} class="card-icon" size="1.5rem" />
+  <Section
+    index={nextIndex()}
+    label="Outside work"
+    title="Away from the keyboard."
+    ground="field"
+    class="home-interests"
+  >
+    <div class="figures">
+      {interests.map((item) => {
+        const Figure = interestFigures[item.icon];
+        return (
+          <article class="figure-card" data-reveal>
+            <div class="figure-frame">
+              <Figure />
+            </div>
             <h3>{item.title}</h3>
             <p class="interest-body">{item.body}</p>
           </article>
-        ))}
-      </div>
-    </Section>
+        );
+      })}
+    </div>
+  </Section>
 
-    <section class="home-contact" aria-labelledby="contact-title" data-reveal>
+  <section class="home-contact" aria-labelledby="contact-title">
+    <div class="shell contact-inner" data-reveal>
       <div>
-        <p class="section-kicker">Have an interesting problem?</p>
+        <p class="contact-kicker">Have an interesting problem?</p>
         <h2 id="contact-title">
-          Let's compare notes<span>.</span>
+          Let's compare notes
+          <TitleDot />
         </h2>
-        <p>Research, collaborations, or a good question. My inbox is open.</p>
       </div>
-      <a
-        class="contact-orbit"
-        href={`mailto:${contact.email}`}
-        aria-label={`Email ${profile.name} at ${contact.email}`}
-      >
-        <Icon name="arrow-up-right" size="2.2rem" />
-      </a>
-      <a class="contact-address" href={`mailto:${contact.email}`}>
-        {contact.email}
-      </a>
-    </section>
-  </div>
+      <div class="contact-body">
+        <p>Research, collaborations, or a good question. My inbox is open.</p>
+        <div class="contact-links">
+          <a class="contact-address" href={`mailto:${contact.email}`}>
+            {contact.email}
+          </a>
+          <a
+            class="contact-orbit"
+            href={`mailto:${contact.email}`}
+            aria-label={`Email ${profile.name} at ${contact.email}`}
+          >
+            <Icon name="arrow-up-right" size="1.6rem" />
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
 </BaseLayout>

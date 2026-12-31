@@ -1,0 +1,43 @@
+---
+import { axisOf, formatPeriod, type Role } from '../lib/experience';
+
+/**
+ * Roles as a table whose last column is a chart: the same dates, drawn to scale.
+ * Two bars one above the other are two jobs at once, which a list of dates leaves
+ * the reader to work out.
+ */
+interface Props {
+  roles: readonly Role[];
+}
+
+const { roles } = Astro.props;
+const { years, place } = axisOf(roles);
+---
+
+<div class="timeline">
+  <div class="timeline-years" aria-hidden="true">
+    {years.map(({ year, left }) => (
+      <span style={`left:${left}`}>{year}</span>
+    ))}
+  </div>
+
+  <ul class="timeline-rows">
+    {roles.map((role) => {
+      const { style, current } = place(role);
+      return (
+        <li class="timeline-row" data-reveal>
+          <span class="timeline-period">{formatPeriod(role)}</span>
+          <span class="timeline-text">
+            <strong>{role.role}</strong>
+            <span class="timeline-org">
+              {role.org} · {role.location}
+            </span>
+          </span>
+          <span class="timeline-track" aria-hidden="true">
+            <span class:list={['timeline-bar', current && 'is-current']} style={style} />
+          </span>
+        </li>
+      );
+    })}
+  </ul>
+</div>

@@ -1,0 +1,28 @@
+---
+import { at, followed, model, range, trace } from '../lib/paths';
+
+/** Beside the 404: the figure from the home page, when the data runs out. */
+const until = 34;
+const height = (range.top - range.bottom) * 10;
+const levels = [60, 40, 20, 0, -20, -40];
+---
+
+<div class="fan is-gap" aria-hidden="true">
+  <div class="fan-plot">
+    {levels.map((r) => (
+      <span class:list={['fan-level', r === 0 && 'is-zero']} style={`top:${at(r)}`} />
+    ))}
+    <svg
+      class="fan-paths"
+      viewBox={`0 ${-range.top * 10} ${model.days} ${height}`}
+      preserveAspectRatio="none"
+      focusable="false"
+    >
+      <path class="fan-followed" d={trace(followed.slice(0, until + 1))}></path>
+    </svg>
+    <span
+      class="fan-end is-open"
+      style={`top:${at(followed[until] / 10)};left:${((until * model.stride) / model.days) * 100}%`}
+    ></span>
+  </div>
+</div>

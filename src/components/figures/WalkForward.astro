@@ -1,0 +1,29 @@
+---
+import { walkForward } from '../../lib/figures';
+
+/** Data Science: how a backtest is kept honest. */
+const width = 280;
+const folds = walkForward(width);
+---
+
+<svg class="figure-art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+  <g transform="translate(20 27)">
+    <text class="f-text" x="0" y="2">
+      train
+    </text>
+    <text class="f-text" x={folds[0].split + 2} y="2">
+      test
+    </text>
+    {folds.map(({ split, end }, i) => (
+      <g transform={`translate(0 ${14 + i * 21.5})`}>
+        <path class="f-grid" d={`M0 5.5H${width}`} />
+        <path class="f-fill" d={`M0 0H${split - 1.5}V11H0Z`} />
+        <path class="f-fill-mark" d={`M${split + 0.5} 0H${end}V11H${split + 0.5}Z`} />
+      </g>
+    ))}
+    <path
+      class="f-axis"
+      d={`M0 150H${width}M${width - 5} 146.5L${width} 150L${width - 5} 153.5`}
+    ></path>
+  </g>
+</svg>

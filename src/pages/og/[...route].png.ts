@@ -17,6 +17,7 @@ export const getStaticPaths = (async () => {
     {
       route: 'home',
       card: {
+        figure: 'paths',
         kind: 'Portfolio',
         title: profile.name,
         subtitle: profile.description,
@@ -35,6 +36,7 @@ export const getStaticPaths = (async () => {
     {
       route: 'resume',
       card: {
+        figure: 'career',
         kind: 'Resume',
         title: profile.name,
         subtitle: pages.resume.lede,

@@ -1,0 +1,13 @@
+---
+import { opinions } from '../../lib/figures';
+
+/** Philosophy: a crowd settling into camps, and one who does not move. */
+const { stubborn, others } = opinions(280, 144);
+---
+
+<svg class="figure-art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+  <g transform="translate(20 28)">
+    <path class="f-soft" d={others.join('')}></path>
+    <path class="f-mark" d={stubborn}></path>
+  </g>
+</svg>

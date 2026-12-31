@@ -10,11 +10,11 @@
  * - On a cold load the module binds as soon as it runs. Module scripts are
  *   deferred, so the DOM is already complete. It does not wait for the
  *   router's first `astro:page-load`, which is tied to `window.load` — every
- *   font and subresource — and waiting for it held all `[data-reveal]` content
- *   at `opacity: 0` until the slowest font had arrived.
- * - After a navigation, `astro:page-load` binds the new page. A module that
- *   the navigation itself loaded has already bound by the time that event
- *   fires, and without the key it would bind twice.
+ *   font and subresource.
+ * - After a navigation, `astro:after-swap` binds the new page: its DOM is in
+ *   place and its scroll position is set, but no frame of it has been drawn,
+ *   so whatever a module changes is already part of the first one. A module
+ *   that the navigation itself loads binds when it runs, a moment later.
  *
  * Anything that must be torn down between pages registers a cleanup, which is
  * run just before the next swap.
@@ -33,7 +33,7 @@ export function onReady(fn: () => Cleanup | void): void {
     if (cleanup) cleanups.add(cleanup);
   };
 
-  document.addEventListener('astro:page-load', run);
+  document.addEventListener('astro:after-swap', run);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', run, { once: true });

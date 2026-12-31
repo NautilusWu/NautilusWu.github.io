@@ -2,7 +2,6 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
-import Section from '../../components/Section.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import TagList from '../../components/TagList.astro';
 import Icon from '../../components/Icon.astro';
@@ -16,31 +15,39 @@ const posts = (await getCollection('writing', ({ data }) => !data.draft)).sort(
 );
 ---
 
-<BaseLayout title="Writing" description={page.description}>
+<BaseLayout title="Writing" description={page.description} class="writing-page is-writing">
+  {/* No figure here. What there is to show for this page is what is on it. */}
   <PageHeader
     slot="hero"
+    tag="section"
     eyebrow="Writing"
     meta={posts.length ? `${String(posts.length).padStart(2, '0')} posts` : 'Personal blog'}
     title={page.title}
     lede={page.lede}
-  />
-
-  <Section title="All posts" index="01" label="Newest first">
-    <TagList slot="aside" items={page.topics} />
-
-    {posts.length > 0 ? (
-      <div class="grid grid-2">
-        {posts.map((post) => (
-          <ArticleCard post={post} readingTime={readingStats(post.body).minutes} />
-        ))}
+  >
+    <div class="all-posts" slot="plot">
+      <div class="all-posts-head">
+        <div>
+          <p class="section-kicker">
+            <span>01</span> / Newest first
+          </p>
+          <h2 class="section-title">All posts</h2>
+        </div>
+        <TagList items={page.topics} />
       </div>
-    ) : (
-      <p class="note" data-reveal>
-        <Icon name="info" />
-        <span>
-          Nothing here yet — the first post is on its way.
-        </span>
-      </p>
-    )}
-  </Section>
+
+      {posts.length > 0 ? (
+        <div class="posts">
+          {posts.map((post) => (
+            <ArticleCard post={post} readingTime={readingStats(post.body).minutes} />
+          ))}
+        </div>
+      ) : (
+        <p class="note" data-reveal>
+          <Icon name="info" />
+          <span>Nothing here yet — the first post is on its way.</span>
+        </p>
+      )}
+    </div>
+  </PageHeader>
 </BaseLayout>

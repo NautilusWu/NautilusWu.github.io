@@ -1,13 +1,18 @@
 /* ==========================================================================
-   Print — any page comes out of a printer clean: no chrome, no colour
+   Print — any page comes out of a printer clean: words on white paper, with no
+   chrome, no figures, and no colour
+   --------------------------------------------------------------------------
+   Browsers leave backgrounds off the page unless told otherwise. So whatever is
+   a coloured shape on screen is either dropped here or drawn as a border, and
+   no type may count on a dark ground being behind it.
    ========================================================================== */
 
 @media print {
-  /* `.band` too: it re-declares the colour tokens for itself, so the page-wide
-     overrides would not reach inside it and the header would print dark. */
+  /* Every place where the colours are set (tokens.css), not only the root. What
+     stands on blue has a set of its own, and would print in it. */
   :root,
   :root[data-theme='dark'],
-  .band {
+  .is-field {
     color-scheme: light;
     --bg: #fff;
     --bg-sunk: #fff;
@@ -20,111 +25,484 @@
     --hair: #d4d4d4;
     --hair-2: #bbb;
     --hair-3: #999;
+    --mark: #000;
     --accent: #000;
     --accent-line: #999;
-    --band-bg: #fff;
-    --shadow-hover: none;
-    --grain-opacity: 0;
-    --section-gap: 14pt;
+    --field: #fff;
+    --section-gap: 9pt;
   }
 
   @page {
     margin: 14mm 14mm 16mm;
   }
 
-  body {
+  /* Nearly every size and space on the site is in `rem`, so this one line brings
+     all of them down to the scale of a sheet of paper. */
+  :root {
     font-size: 9.8pt;
-    line-height: 1.45;
   }
 
-  body::before,
-  .band::before,
-  .site-header,
-  .site-footer,
-  .drawer,
-  .no-print {
-    display: none !important;
+  /* A block, not the flex column it is on screen: page-break rules inside a
+     flex item are only patchily honoured, and a section heading could be left
+     behind at the foot of a page with its content overleaf. */
+  body {
+    display: block;
+    font-size: 1rem;
+    line-height: 1.45;
   }
 
   .shell {
     width: 100%;
   }
 
-  .band {
-    background: #fff;
+  /* — What paper has no use for ————————————————————————————————
+     The skip link is `position: fixed`, which on paper means "on every page",
+     and it is parked above the top edge, which on paper is the page before. */
+  .skip-link,
+  .site-header,
+  .site-footer,
+  .drawer,
+  .no-print,
+  /* Figures, and marks that are nothing but a background. */
+  .band-field,
+  .fan,
+  .career,
+  .figure-frame,
+  .timeline-years,
+  .timeline-track,
+  .affiliation-mark,
+  /* Ways to get somewhere else. */
+  .hero-actions,
+  .link-arrow,
+  .read-more,
+  .home-plot-foot a,
+  .affiliation-inner > a,
+  .contact-orbit,
+  .toc,
+  .pager,
+  .prose .heading-anchor,
+  .prose [data-footnote-backref] {
+    display: none !important;
   }
 
-  .band-overline {
-    padding-block: 0 6pt;
+  /* — The opening ———————————————————————————————————————————— */
+
+  .band,
+  .band .band-text,
+  .band .page-hero-body {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
   }
 
-  .page-hero-body {
-    padding-block: 10pt 6pt;
+  .band .band-plot,
+  .writing-page .band-plot {
+    padding: 0;
   }
 
-  .page-hero h1 {
+  .writing-page .band-plot {
+    margin-top: 12pt;
+  }
+
+  .band .band-overline {
+    margin: 0;
+    font-size: 9pt;
+  }
+
+  .band-overline > * + *::before {
+    content: '·';
+    width: auto;
+    height: auto;
+    background: none;
+    opacity: 1;
+  }
+
+  .band .band-body {
+    padding-block: 0 4pt;
+  }
+
+  .band.band h1,
+  .home-contact h2 {
+    margin: 2pt 0 5pt;
     font-size: 22pt;
+    line-height: 1.1;
   }
 
-  .section {
-    padding-block: 10pt;
-    break-inside: avoid;
+  /* The full stop as type again, instead of the disc on top of it. */
+  .title-dot {
+    width: auto;
+    color: inherit;
   }
 
-  .section-head {
-    margin-bottom: 6pt;
+  .title-dot i {
+    display: none;
   }
 
-  .section-kicker {
-    margin-bottom: 2pt;
+  .page-hero .page-hero-body > * + * {
+    margin-top: 6pt;
   }
 
-  .section-title {
+  .page-hero-lede,
+  .contact-body > p {
+    max-width: none;
+    margin-bottom: 0;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .resume-print-contact {
+    display: block;
+    font-size: 9pt;
+  }
+
+  .home-headline {
     font-size: 13pt;
   }
 
-  .entry,
-  .card {
-    border-color: #ccc;
-    box-shadow: none;
+  .home-subline {
+    margin-top: 2pt;
+    font-size: 1rem;
+    letter-spacing: 0;
   }
 
-  .entry,
-  .defrow,
-  .card {
+  .home-status {
+    max-width: none;
+    margin-top: 6pt;
+  }
+
+  .home-hero :is(.home-discipline, .home-plot-foot) {
+    padding: 2pt 0;
+  }
+
+  .affiliation-inner {
+    min-height: 0;
+    padding-block: 6pt;
+  }
+
+  .article-meta .dot {
+    width: 0;
+    height: 0;
+    border: 1.25pt solid var(--fg-4);
+  }
+
+  .tag {
+    padding: 0;
+    border: 0;
+  }
+
+  .tag + .tag::before {
+    content: '· ';
+  }
+
+  /* — Sections ——————————————————————————————————————————————— */
+
+  .section,
+  .section:not(.is-tinted, .is-field) + .section:not(.is-tinted, .is-field),
+  .section.is-tinted + .section.is-tinted {
+    padding-block: var(--section-gap) 0;
+  }
+
+  .section > .section-inner {
+    display: block;
+    padding-top: 6pt;
+    border-top: 1px solid var(--hair-3);
+  }
+
+  .section .section-head {
+    display: block;
+    margin-bottom: 6pt;
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
+  .section-kicker {
+    margin-bottom: 1pt;
+    font-size: 8pt;
+  }
+
+  .section .section-title {
+    margin: 0;
+    font-size: 14pt;
+  }
+
+  .about-text > :first-child {
+    margin-bottom: 0.6em;
+    font-size: 1rem;
+    line-height: inherit;
+    letter-spacing: 0;
+  }
+
+  .home-about .now {
+    max-width: none;
+    margin-top: 9pt;
+  }
+
+  .now-stamp {
+    padding-bottom: 4pt;
+  }
+
+  .now-list li {
+    padding-block: 3pt;
+  }
+
+  /* Three columns of words, where the figures were. */
+  .figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14pt;
+  }
+
+  .figure-card {
+    display: block;
     break-inside: avoid;
   }
 
-  .entry {
-    padding-block: 7pt;
-    grid-template-columns: 8.5rem minmax(0, 1fr);
+  .figure-number {
+    margin-bottom: 1pt;
   }
 
-  h1 {
-    font-size: 22pt;
+  .figure-card .figure-tools {
+    margin-top: 4pt;
   }
-  h2 {
-    font-size: 12pt;
+
+  .section .post {
+    display: block;
+    padding-block: 6pt;
+    break-inside: avoid;
   }
-  h3 {
-    font-size: 10.5pt;
+
+  .post-date {
+    margin-bottom: 1pt;
+  }
+
+  .post-foot {
+    padding-top: 3pt;
+  }
+
+  .home-contact {
+    padding-block: 12pt 0;
+    break-inside: avoid;
+  }
+
+  .home-contact h2 {
+    max-width: none;
+  }
+
+  .contact-kicker {
+    margin: 0;
+    font-size: 9pt;
+  }
+
+  .contact-links {
+    padding-top: 6pt;
+    border-top: 0;
+  }
+
+  .contact-address {
+    font-size: 13pt;
+  }
+
+  /* — Roles —————————————————————————————————————————————————— */
+
+  .timeline-rows {
+    padding-top: 0;
+  }
+
+  .timeline-row {
+    grid-template: none / 11rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0;
+    padding-block: 5pt;
+    break-inside: avoid;
+  }
+
+  .timeline-row:first-child {
+    border-top: 0;
+  }
+
+  /* What it was on the left, and what was done on the right, as on screen, but
+     with most of the paper for the latter. */
+  .entry {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    gap: 0 14pt;
+    padding-block: 6pt;
+    border-color: var(--hair);
+    break-inside: avoid;
+  }
+
+  .entry-head {
+    padding-right: 0;
+  }
+
+  .entry-meta {
+    margin-top: 2pt;
+  }
+
+  .entry-period {
+    white-space: nowrap;
+  }
+
+  .entry-subtitle {
+    margin: 1pt 0 0;
+  }
+
+  .entry-body {
+    padding-top: 1pt;
+  }
+
+  .entry-body li {
+    margin-bottom: 3pt;
+  }
+
+  /* — Education, honours, tools ————————————————————————————————— */
+
+  .schools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14pt;
+  }
+
+  .school {
+    gap: 9pt;
+    padding: 0;
+    break-inside: avoid;
+  }
+
+  .school-seal {
+    width: 34pt;
+    box-shadow: none !important;
+  }
+
+  .honours li,
+  .honours strong {
+    display: block;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .toolkit {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14pt;
+  }
+
+  .toolkit-group {
+    padding-top: 0;
+    border-top: 0;
+    break-inside: avoid;
+  }
+
+  .toolkit-group h3 {
+    margin-bottom: 2pt;
+  }
+
+  .toolkit-group li {
+    font-size: 1rem;
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+
+  /* — Type ——————————————————————————————————————————————————— */
+
+  .school strong,
+  .honours strong,
+  .timeline-row strong,
+  .entry-head > h3,
+  .figure-card h3,
+  .post h3 {
+    margin-bottom: 1pt;
+    font-size: 11.5pt;
+  }
+
+  .school-meta,
+  .honours li,
+  .figure-card p,
+  .now-list li {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  /* The tight tracking is for large sizes on a screen. In a saved PDF it
+     closes the word spaces up so far that copied or searched text loses them:
+     "EdwardWu." */
+  :is(h1, h2, h3, strong),
+  .band.band h1,
+  .home-contact h2,
+  .section .section-title,
+  .entry-head > h3,
+  .figure-card h3,
+  .home-headline,
+  .contact-address {
+    letter-spacing: -0.012em;
   }
 
   a {
     text-decoration: none;
   }
 
-  /* Spell out destinations, since a printed link can't be clicked. */
-  .defval a[href^='http']::after {
-    content: ' (' attr(href) ')';
-    font-family: var(--face-mono);
-    font-size: 7.5pt;
-    color: #666;
+  /* — Articles ———————————————————————————————————————————————— */
+
+  .article-layout {
+    display: block;
+    padding-block: 10pt 0;
   }
 
-  .js [data-reveal] {
+  .prose {
+    max-width: none;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .prose > p:first-of-type {
+    font-size: 1.1em;
+  }
+
+  .prose :is(h2, h3, h4) {
+    margin-top: 1.3em;
+    break-after: avoid;
+  }
+
+  .prose blockquote {
+    border-left: 2pt solid var(--hair-3);
+  }
+
+  /* Spelled out, since a printed link can't be clicked. */
+  .prose a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.8em;
+    overflow-wrap: anywhere;
+    color: var(--fg-3);
+  }
+
+  .prose :is(blockquote, figure, tr) {
+    break-inside: avoid;
+  }
+
+  /* Paper does not scroll sideways, so long lines of code wrap instead of being
+     cut off at the edge. */
+  .prose pre,
+  .table-scroll {
+    overflow: visible;
+    background-image: none;
+  }
+
+  .prose pre {
+    white-space: pre-wrap;
+  }
+
+  .prose pre code {
+    min-width: 0;
+  }
+
+  /* — Motion ————————————————————————————————————————————————
+     Printed before it was scrolled to, or while it was still arriving. */
+
+  .is-waiting {
     opacity: 1 !important;
-    transform: none !important;
-    clip-path: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

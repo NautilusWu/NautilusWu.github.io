@@ -2,6 +2,7 @@
 import { Font } from 'astro:assets';
 import { profile } from '../data/site';
 import { latinFontUrl } from '../lib/fonts';
+import { colors } from '../lib/palette';
 import { ogRouteFor, personSchema } from '../lib/seo';
 import '../styles/global.css';
 
@@ -37,7 +38,12 @@ const feed = new URL('/rss.xml', base);
 
 const graph = [personSchema(base.href), ...(schema ? [schema] : [])];
 
-const fontPreloads = [latinFontUrl('--font-sans', '@fontsource-variable/inter')];
+const fontPreloads = [latinFontUrl('--font-sans')];
+
+const themeColors = [
+  { scheme: 'light', field: colors.light.field, page: colors.light.bg },
+  { scheme: 'dark', field: colors.dark.field, page: colors.dark.bg },
+];
 ---
 
 <meta charset="utf-8" />
@@ -49,31 +55,29 @@ const fontPreloads = [latinFontUrl('--font-sans', '@fontsource-variable/inter')]
 <link rel="canonical" href={canonical} />
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 
-{/* Inter serves both headings and body copy. Preload its Latin subset;
-    the mono face loads on demand. See lib/fonts.ts for subset selection. */}
+{/* Inter serves both headings and body copy. Preload its Latin subset; the
+    mono face loads on demand. See lib/fonts.ts. */}
 <Font cssVariable="--font-sans" />
 <Font cssVariable="--font-mono" />
 {fontPreloads.map((href) => (
   <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />
 ))}
 
-{/* Mobile browser chrome matches the page background. These are the sRGB
-    values `--bg` actually resolves to in each theme, converted from the OKLCH
-    tokens rather than eyeballed — a near miss shows as a seam above the page.
-    Keep in step with `--bg` in tokens.css. `data-scheme` lets the theme scripts pin the one
-    that matches a theme chosen with the toggle. */}
-<meta
-  name="theme-color"
-  content="#fafaf6"
-  media="(prefers-color-scheme: light)"
-  data-scheme="light"
-/>
-<meta
-  name="theme-color"
-  content="#14201c"
-  media="(prefers-color-scheme: dark)"
-  data-scheme="dark"
-/>
+{/* Mobile browser chrome continues the header: the blue every page opens on,
+    and the page's own colour once chrome.ts sees that scroll away. Both come
+    straight out of tokens.css, because a near miss shows as a seam above the
+    page. `data-scheme` lets the theme scripts pin the one that matches a
+    theme chosen with the toggle. */}
+{themeColors.map(({ scheme, field, page }) => (
+  <meta
+    name="theme-color"
+    content={field}
+    media={`(prefers-color-scheme: ${scheme})`}
+    data-scheme={scheme}
+    data-field={field}
+    data-page={page}
+  />
+))}
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" sizes="32x32" href="/favicon.ico" />
@@ -101,11 +105,26 @@ const fontPreloads = [latinFontUrl('--font-sans', '@fontsource-variable/inter')]
 <script type="application/ld+json" set:html={JSON.stringify(graph)} is:inline></script>
 {/* The only blocking script on the site. It has to be blocking: the
     alternative is one frame of the wrong theme for anyone who chose dark.
-    `.js` gates every reveal animation, so if this never runs, nothing on the
-    page is left stuck at `opacity: 0`. */}
+    `.js` says that the page's scripts can be counted on: with it, a phone gets
+    the menu button instead of the row of links. */}
 <script is:inline>
   (() => {
     const root = document.documentElement;
+    let scripts = true;
+
+    /* That promise is made before the modules have arrived, so that the header
+       never changes shape under the reader. If one of them then fails to load,
+       it is taken back and the links return. A failed load does not bubble,
+       hence the capture phase. */
+    addEventListener(
+      'error',
+      ({ target }) => {
+        if (!(target instanceof HTMLScriptElement) || target.type !== 'module') return;
+        scripts = false;
+        root.classList.remove('js');
+      },
+      true,
+    );
 
     const apply = () => {
       let stored = null;
@@ -118,7 +137,7 @@ const fontPreloads = [latinFontUrl('--font-sans', '@fontsource-variable/inter')]
         ? stored === 'dark'
         : window.matchMedia('(prefers-color-scheme: dark)').matches;
       root.dataset.theme = dark ? 'dark' : 'light';
-      root.classList.add('js');
+      root.classList.toggle('js', scripts);
 
       /* A theme chosen with the toggle outranks the OS, so the browser chrome
          has to follow it too — otherwise dark on a light-mode phone keeps a
@@ -133,8 +152,8 @@ const fontPreloads = [latinFontUrl('--font-sans', '@fontsource-variable/inter')]
     apply();
 
     /* A view transition swaps in the incoming document's <html> attributes,
-       which drops both `data-theme` and the `js` class — the page would flash
-       to light and lose every reveal animation on each navigation.
+       which drops both `data-theme` and the `js` class — on each navigation the
+       page would flash to light, and a phone's menu button turn back into links.
        `astro:after-swap` runs before the new page paints, so re-applying here
        is invisible. */
     document.addEventListener('astro:after-swap', apply);

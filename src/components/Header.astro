@@ -14,7 +14,15 @@ const initials = profile.name
   .join('');
 ---
 
-<header class="site-header no-print" data-header transition:persist transition:name="site-header">
+{/* Every page opens on the dark band, so `data-on-band` is what the server
+    renders. scripts/chrome.ts takes it off once the band has scrolled away. */}
+<header
+  class="site-header no-print"
+  data-header
+  data-on-band
+  transition:persist
+  transition:name="site-header"
+>
   <div class="shell header-inner">
     <a class="brand" href="/" aria-label={`${profile.name} — home`}>
       <span class="monogram" aria-hidden="true">

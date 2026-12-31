@@ -1,42 +1,72 @@
 ---
 /**
- * A content section, the same on every page: a mono kicker built from
- * `index` and `label` ("01 / SELECTED WORK"), a bold title, and an optional
- * `aside` slot shown opposite the title.
+ * A content section, under a rule: a small label built from `index` and `label`,
+ * a title, and an optional `aside` slot on the other side of the axis.
  */
 interface Props {
   title?: string;
-  index?: string;
+  /** Position on the page, counted from 1. */
+  index?: number;
   label?: string;
   id?: string;
+  /** `beside` keeps to the heading's side of the axis, and puts the content on
+      the other. */
+  layout?: 'above' | 'beside';
+  /** What it stands on: the page, a shade off it, or the blue. */
+  ground?: 'page' | 'tint' | 'field';
   class?: string;
 }
 
-const { title, index, label, id, class: className } = Astro.props;
-const kicker = [index, label].filter(Boolean).join(' / ');
+const {
+  title,
+  index,
+  label,
+  id,
+  layout = 'above',
+  ground = 'page',
+  class: className,
+} = Astro.props;
+const number = index && String(index).padStart(2, '0');
 const hasAside = Astro.slots.has('aside');
 ---
 
-<section class:list={['section', className]} id={id}>
-  {(kicker || title || hasAside) && (
-    <div class="section-head">
-      <div>
-        {kicker && <p class="section-kicker">{kicker}</p>}
-        {title && (
-          <h2 class="section-title" data-reveal="mask">
-            {title}
-          </h2>
+<section
+  class:list={[
+    'section',
+    `is-${layout}`,
+    ground === 'tint' && 'is-tinted',
+    ground === 'field' && 'is-field',
+    className,
+  ]}
+  id={id}
+>
+  <div class="shell section-inner">
+    {(number || label || title || hasAside) && (
+      <div class="section-head">
+        <div>
+          {(number || label) && (
+            <p class="section-kicker">
+              {number && <span>{number}</span>}
+              {number && label && ' / '}
+              {label}
+            </p>
+          )}
+          {title && (
+            <h2 class="section-title" data-reveal="title">
+              <span class="title-line">{title}</span>
+            </h2>
+          )}
+        </div>
+        {hasAside && (
+          <div class="section-aside">
+            <slot name="aside" />
+          </div>
         )}
       </div>
-      {hasAside && (
-        <div class="section-aside">
-          <slot name="aside" />
-        </div>
-      )}
-    </div>
-  )}
+    )}
 
-  <div class="section-body">
-    <slot />
+    <div class="section-body">
+      <slot />
+    </div>
   </div>
 </section>

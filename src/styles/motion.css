@@ -1,0 +1,292 @@
+/* ==========================================================================
+   Motion — how a page opens, what arrives as you scroll, and the changes
+   between pages and between themes
+   --------------------------------------------------------------------------
+   Three rules hold throughout:
+
+   - Only `transform`, `opacity`, and `clip-path` are animated, so none of this
+     ever costs a layout. Between pages the browser does animate the size of the
+     blue, but on a picture of it, not on the page.
+   - Nothing is hidden unless whatever will show it again is already running.
+     The opening sequence is pure CSS; the scroll reveals are hidden by the
+     same script that reveals them. With JavaScript off, blocked, or late,
+     every page is simply there.
+   - `prefers-reduced-motion` switches all of it off, rather than speeding it
+     up: a delay is still a delay when the animation after it lasts 1ms.
+   ========================================================================== */
+
+/* Runs together with `fade`, which is much the shorter of the two: text can be
+   read well before it has quite stopped moving. */
+@keyframes rise {
+  from {
+    transform: translateY(0.9rem);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* `fade` for the text a page opens with. It is there, faintly, in the very
+   first frame, so that the opening never shows a visitor an empty band. */
+@keyframes brighten {
+  from {
+    opacity: 0.3;
+  }
+}
+
+/* A line of type coming up from behind its own baseline. The heading around
+   it is the mask, so the text itself only ever moves. */
+@keyframes unmask {
+  from {
+    transform: translateY(125%);
+  }
+}
+
+/* A figure being drawn, from left to right, the way time runs in it. */
+@keyframes draw {
+  from {
+    clip-path: inset(-1rem 100% -1rem -1rem);
+  }
+  to {
+    clip-path: inset(-1rem -1rem -1rem -1rem);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* — How a page opens ————————————————————————————————————————
+     The title rises and the rest follows in order, while the figure beside it is
+     drawn. It starts with the first paint and waits for no script; the words are
+     in place within a second. */
+
+  /* Slightly larger than the heading's box, so ascenders, descenders, and
+     overhangs are never shaved off once it has settled. */
+  .band h1,
+  .section-title.is-in {
+    clip-path: inset(-0.15em -0.25em -0.22em);
+  }
+
+  /* A name without descenders comes up from behind the line it stands on. */
+  .home-hero h1 {
+    clip-path: inset(-0.15em -0.25em 0.097em);
+  }
+
+  .band h1 .title-line {
+    animation: unmask var(--dur-4) var(--ease) backwards;
+  }
+
+  .band-body > :not(h1) {
+    animation:
+      rise var(--dur-4) var(--ease) backwards,
+      brighten var(--dur-3) var(--ease) backwards;
+    animation-delay: calc(var(--order, 0) * 45ms);
+  }
+
+  /* All the paths leave together, and what they come to is counted at the end. */
+  .fan-paths {
+    animation: draw 1500ms cubic-bezier(0.3, 0.1, 0.25, 1) 250ms backwards;
+  }
+
+  .fan-spread path {
+    transform-origin: 0 0;
+    animation: grow var(--dur-4) var(--ease) 1250ms backwards;
+  }
+
+  .fan-end,
+  .fan-returns > b {
+    animation: fade var(--dur-3) linear 1550ms backwards;
+  }
+
+  .career-bar {
+    transform-origin: 0 50%;
+    animation: grow var(--dur-4) var(--ease) backwards;
+    animation-delay: calc(200ms + var(--row, 0) * 55ms);
+  }
+
+  .career-name {
+    animation: fade var(--dur-3) linear backwards;
+    animation-delay: calc(320ms + var(--row, 0) * 55ms);
+  }
+
+  .band-body > :nth-child(3) {
+    --order: 1;
+  }
+  .band-body > :nth-child(4) {
+    --order: 2;
+  }
+  .band-body > :nth-child(5) {
+    --order: 3;
+  }
+
+  /* — What arrives as you scroll ————————————————————————————————
+     `is-waiting` and `is-in` are set by scripts/reveal.ts, and only on what
+     was still below the fold when it ran.
+
+     No `will-change`: it would hold a compositor layer for every waiting
+     element at once, to buy nothing — these properties are composited anyway,
+     and each of them moves only once. And `backwards` rather than `both`, so a
+     finished animation leaves nothing behind to override hover effects. */
+
+  [data-reveal].is-waiting:not(.section) {
+    opacity: 0;
+  }
+
+  [data-reveal=''].is-in {
+    animation:
+      rise var(--dur-4) var(--ease) backwards,
+      fade var(--dur-3) var(--ease) backwards;
+    animation-delay: var(--reveal-delay, 0ms);
+  }
+
+  .section-title.is-in .title-line {
+    animation: unmask var(--dur-4) var(--ease) var(--reveal-delay, 0ms) backwards;
+  }
+
+  /* — Between pages ———————————————————————————————————————————
+     The outgoing page clears out just ahead of the incoming one, so two pages
+     of text never lie on top of each other. For the moment between them the
+     page's own ground shows, instead of the browser's canvas colour.
+
+     All of it is over in 340ms. A page does not answer clicks while it is
+     being changed, so anything longer is felt as lag. */
+  ::view-transition {
+    background: var(--bg);
+  }
+
+  ::view-transition-old(root) {
+    animation: fade 120ms linear reverse both;
+  }
+
+  ::view-transition-new(root) {
+    animation: fade 260ms var(--ease-in-out) 60ms both;
+  }
+
+  /* The blue of one page turns into the blue of the next: it stretches or
+     shrinks from the one shape to the other. Where one of the two pages has it
+     scrolled out of sight — `data-away` is set by scripts/chrome.ts — it drops in
+     from the top, or lifts away. */
+  .band:not([data-away]) .band-field {
+    view-transition-name: field;
+  }
+
+  .band:not([data-away]) .band-text {
+    view-transition-name: field-type;
+  }
+
+  /* Stacked explicitly. Left alone, a group that only the new page has goes on
+     top of all the others, and the blue would drop in over the header. */
+  ::view-transition-group(field) {
+    z-index: 1;
+    animation-duration: 340ms;
+    animation-timing-function: var(--ease);
+  }
+
+  ::view-transition-group(site-header) {
+    z-index: 3;
+  }
+
+  /* It is one flat colour, so there is nothing to fade from or to. */
+  ::view-transition-old(field) {
+    display: none;
+  }
+
+  ::view-transition-new(field) {
+    height: 100%;
+    animation: none;
+  }
+
+  ::view-transition-new(field):only-child {
+    animation: drop 340ms var(--ease) both;
+  }
+
+  ::view-transition-old(field):only-child {
+    display: block;
+    animation: drop 260ms var(--ease-in-out) reverse both;
+  }
+
+  @keyframes drop {
+    from {
+      transform: translateY(-100%);
+    }
+  }
+
+  /* The old type clears out with its page, at the size it was, whatever the width
+     of what comes after it. The new type waits for it, and has the opening
+     sequence above to arrive with. */
+  ::view-transition-group(field-type) {
+    z-index: 2;
+    animation: none;
+  }
+
+  ::view-transition-old(field-type) {
+    width: auto;
+    height: auto;
+    animation: fade 120ms linear reverse both;
+  }
+
+  ::view-transition-new(field-type) {
+    animation: fade 160ms linear 80ms both;
+  }
+
+  /* A page chosen from the open menu: the menu is a sheet of the same blue, and
+     lifts off the page it leads to. `scripts/chrome.ts` starts to
+     close it on the tap, so it is already on its way up by now. */
+  .drawer {
+    view-transition-name: drawer;
+  }
+
+  ::view-transition-group(drawer) {
+    z-index: 4;
+  }
+
+  ::view-transition-old(drawer) {
+    animation: lift 340ms var(--ease) both;
+  }
+
+  @keyframes lift {
+    to {
+      transform: translateY(-100%);
+    }
+  }
+}
+
+/* — Between themes ————————————————————————————————————————————
+   The new palette is revealed as a circle growing out of the toggle.
+   `--reveal-*` are written by scripts/theme.ts before the swap.
+
+   The page has to be a single snapshot for that. The header and the blue carry
+   `view-transition-name`s permanently, for page changes, so a theme change
+   would capture them as groups of their own too, and the circle would only
+   show in what was left around them. */
+:root[data-theme-transition] :is([data-astro-transition-scope], .band-text, .band-field) {
+  view-transition-name: none !important;
+}
+
+:root[data-theme-transition]::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  z-index: 0;
+}
+
+:root[data-theme-transition]::view-transition-new(root) {
+  animation: theme-reveal 620ms var(--ease) both;
+  mix-blend-mode: normal;
+  z-index: 1;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
+  to {
+    clip-path: circle(var(--reveal-r, 100vmax) at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
+}

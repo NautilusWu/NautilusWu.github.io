@@ -1,11 +1,16 @@
 ---
+import Band from './Band.astro';
+import TitleDot from './TitleDot.astro';
+
 /**
- * The dark band that opens every page except home, in the same language as
- * the home hero: a mono overline, a bold title ending in the lime full stop,
- * and an optional lede. Pass it to BaseLayout's `hero` slot so it runs edge to
- * edge; anything in the default slot (actions, meta, tags) goes under the lede.
+ * How every page except home opens: a line saying where you are, a title ending
+ * in the gold full stop, and an optional lede. Pass it to BaseLayout's `hero`
+ * slot. Anything in the default slot (actions, meta, tags) goes under the lede,
+ * and `plot` is what stands beside all of it.
  */
 interface Props {
+  /** `section` where the plot is more than an illustration of the title. */
+  tag?: 'header' | 'section';
   eyebrow: string;
   /** Makes the eyebrow a link — the article pages point it back at /writing. */
   eyebrowHref?: string;
@@ -13,35 +18,29 @@ interface Props {
   meta?: string;
   title: string;
   lede?: string;
-  /** The trailing lime full stop. Off for article titles, which are sentences. */
+  /** The trailing full stop. Off for article titles, which are sentences. */
   dot?: boolean;
 }
 
-const { eyebrow, eyebrowHref, meta, title, lede, dot = true } = Astro.props;
+const { tag, eyebrow, eyebrowHref, meta, title, lede, dot = true } = Astro.props;
 ---
 
-<header class="page-hero band">
-  <div class="shell">
-    <div class="band-overline">
-      {eyebrowHref ? <a href={eyebrowHref}>← {eyebrow}</a> : <span>{eyebrow}</span>}
-      {meta && <span>{meta}</span>}
-    </div>
-
-    <div class="page-hero-body">
-      <h1 data-reveal="mask">
-        {title}
-        {dot && (
-          <span class="title-dot" aria-hidden="true">
-            .
-          </span>
-        )}
-      </h1>
-      {lede && (
-        <p class="page-hero-lede" data-reveal style="--reveal-delay:90ms">
-          {lede}
-        </p>
-      )}
-      <slot />
-    </div>
+<Band tag={tag} split={Astro.slots.has('plot')} class="page-hero">
+  <div class="band-overline">
+    {eyebrowHref ? <a href={eyebrowHref}>← {eyebrow}</a> : <span>{eyebrow}</span>}
+    {meta && <span>{meta}</span>}
   </div>
-</header>
+
+  <div class="page-hero-body band-body">
+    <h1>
+      <span class="title-line">
+        {title}
+        {dot && <TitleDot silent />}
+      </span>
+    </h1>
+    {lede && <p class="page-hero-lede">{lede}</p>}
+    <slot />
+  </div>
+
+  <slot name="plot" slot="plot" />
+</Band>

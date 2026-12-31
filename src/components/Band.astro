@@ -1,0 +1,39 @@
+---
+/**
+ * How every page opens: who or what it is about, white on blue, up to the axis;
+ * and beyond it, on the page's own ground, what there is to show for it, in the
+ * `plot` slot. Without a plot the blue runs from edge to edge.
+ *
+ * The blue is an element of its own rather than a background, because between
+ * two pages it is what stretches from the one shape to the other (motion.css).
+ */
+interface Props {
+  tag?: 'header' | 'section';
+  /** Whether there is something in `plot`. Only for a component that hands on a
+      slot of its own, which counts as filled even when it is empty. */
+  split?: boolean;
+  class?: string;
+  'aria-labelledby'?: string;
+}
+
+const {
+  tag: Tag = 'header',
+  split = Astro.slots.has('plot'),
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<Tag class:list={['band', split ? 'is-split' : 'is-full', className]} data-band {...rest}>
+  <div class="band-field" aria-hidden="true"></div>
+
+  <div class="band-text is-field">
+    <slot />
+  </div>
+
+  {split && (
+    <div class="band-plot">
+      <slot name="plot" />
+    </div>
+  )}
+</Tag>

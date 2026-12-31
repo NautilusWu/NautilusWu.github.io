@@ -1,20 +1,42 @@
 import { onReady } from './ready';
 
 /**
- * Header chrome: the "has scrolled" state, the sliding nav indicator, the
- * mobile drawer, and the rAF fallback for the scroll-progress bar.
+ * Header chrome: whether it has been scrolled, whether it still rests on the
+ * blue a page opens with, the sliding nav indicator, the mobile drawer, and the
+ * fallback for the scroll-progress bar.
  *
  * Grouped into one module because they all read the same scroll position and
  * the same nav DOM — splitting them would mean three listeners where one does.
  */
+
+/**
+ * The mobile browser's own bar continues the header, so it follows the same
+ * switch: blue while the header rests on the blue, the page's colour after that.
+ * Which of the two metas applies — light or dark — is the theme scripts'
+ * business; this only sets what each of them says.
+ */
+function tintBrowserBar(onField: boolean): void {
+  document
+    .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"][data-scheme]')
+    .forEach((meta) => {
+      meta.content = (onField ? meta.dataset.field : meta.dataset.page) ?? meta.content;
+    });
+}
+
 onReady(() => {
   const header = document.querySelector<HTMLElement>('[data-header]');
   const links = document.querySelector<HTMLElement>('[data-nav-links]');
   const progress = document.querySelector<HTMLElement>('[data-progress]');
   const drawer = document.querySelector<HTMLDialogElement>('[data-drawer]');
   const drawerToggle = document.querySelector<HTMLButtonElement>('[data-drawer-toggle]');
+  const band = document.querySelector<HTMLElement>('[data-band]');
+  /* On a narrow screen the band goes on below its blue part, with the figure. */
+  const field = band?.querySelector<HTMLElement>('.band-field');
 
   const cleanups: Array<() => void> = [];
+
+  // From here on the header has its ground when it needs one, so it may stick.
+  header?.toggleAttribute('data-bound', true);
 
   /* — Active link ————————————————————————————————————————————————
      The header is `transition:persist`, so it survives a client-side
@@ -49,10 +71,21 @@ onReady(() => {
     }
     const parent = links.getBoundingClientRect();
     const box = active.getBoundingClientRect();
+    // A phone held upright hides the row. There is no place to note until it is
+    // turned, and the observer below calls again when that happens.
+    if (!box.width) return;
     links.style.setProperty('--nav-x', `${box.left - parent.left}px`);
     links.style.setProperty('--nav-w', `${box.width}px`);
     links.style.setProperty('--nav-o', '1');
-    links.dataset.ready = '';
+
+    /* The first time, the indicator takes over from the static underline in
+       the same place, so it has to be there already rather than slide in from
+       the left. It only animates once `data-ready` is set, and reading a size
+       in between is what makes the browser commit the position first. */
+    if (!('ready' in links.dataset)) {
+      void links.offsetWidth;
+      links.dataset.ready = '';
+    }
   };
 
   if (links) {
@@ -70,38 +103,65 @@ onReady(() => {
 
   /* In-page jumps scroll smoothly from here on. Added only now that the page
      is bound — after the router's scroll restoration has run — and removed
-     again by the router with every swap (see `html.smooth-scroll`). */
-  document.documentElement.classList.add('smooth-scroll');
+     again by the router with every swap (see `html.smooth-scroll`).
 
-  /* `--progress` is maintained unconditionally rather than behind a
-     `CSS.supports('animation-timeline', ...)` check.
+     Someone who opens a link to one section should arrive there, not at the
+     top with a ride down to follow. The browser makes that first jump while
+     the page is loading, so with a `#` in the address this waits until it has. */
+  const scrollSmoothly = () => document.documentElement.classList.add('smooth-scroll');
+  if (window.location.hash && document.readyState !== 'complete') {
+    const afterFirstJump = () => requestAnimationFrame(scrollSmoothly);
+    window.addEventListener('load', afterFirstJump, { once: true });
+    cleanups.push(() => window.removeEventListener('load', afterFirstJump));
+  } else {
+    scrollSmoothly();
+  }
 
-     The check was worse than useless: it reported support while the built
-     stylesheet's scroll-driven animation was silently invalid (the minifier
-     had folded `animation-timeline` into the `animation` shorthand, which the
-     browser then dropped), so the one situation that needed a fallback was
-     exactly the situation where the fallback was disabled. Feature detection
-     answers "can the browser do this", not "is my CSS actually working".
+  /* Whether a scroll timeline is moving the progress bar. If so, the browser
+     does it by itself, off the main thread; if not, `onScroll` sets
+     `--progress` on every event, which costs a style update each time.
 
-     Writing it always is safe: where the CSS animation does work it wins the
-     cascade over the base `transform: scaleX(var(--progress))`, because
-     animations beat normal declarations. */
+     The question is put to the bar, not to `CSS.supports('animation-timeline',
+     ...)`. That once reported support while the built stylesheet's animation
+     was silently invalid (the minifier had folded `animation-timeline` into the
+     `animation` shorthand, which the browser then dropped), so the one
+     situation that needed the fallback was exactly the one that turned it off.
+     Feature detection answers "can the browser do this", not "is my CSS
+     actually working". */
+  const selfDriven =
+    progress?.getAnimations().some(({ timeline }) => timeline !== document.timeline) ?? false;
 
-  /* `scrollHeight` forces a layout, so it is cached here and refreshed when
-     the document actually changes size rather than read on every scroll
-     event. That is what makes the handler cheap enough to run directly. */
+  /* These force a layout, so they are cached here and refreshed when the
+     document actually changes size rather than read on every scroll event.
+     That is what makes the handler cheap enough to run directly. */
   let maxScroll = 0;
+  let fieldEnd = 0;
   const measure = () => {
     maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    // The scroll offset at which the blue has slid out from under the header.
+    fieldEnd = field
+      ? field.getBoundingClientRect().bottom + window.scrollY - (header?.offsetHeight ?? 0)
+      : 0;
   };
+
+  let onField: boolean | undefined;
 
   const onScroll = () => {
     const y = window.scrollY;
 
-    // Touch the attribute only when the state flips, not on every event.
-    if (header) header.toggleAttribute('data-stuck', y > 8);
+    // Toggling to the state it is already in does nothing, so this only costs
+    // anything at the moment one of them flips.
+    header?.toggleAttribute('data-stuck', y > 8);
 
-    if (progress) {
+    const resting = y < fieldEnd;
+    if (resting !== onField) {
+      onField = resting;
+      header?.toggleAttribute('data-on-band', resting);
+      band?.toggleAttribute('data-away', !resting);
+      tintBrowserBar(resting);
+    }
+
+    if (progress && !selfDriven) {
       progress.style.setProperty(
         '--progress',
         String(maxScroll > 0 ? Math.min(1, y / maxScroll) : 0),
@@ -114,7 +174,7 @@ onReady(() => {
      inside the callback — so if that frame never ran (a background tab, a
      stalled compositor) the flag stayed set and the scroll handler was dead
      for the rest of the page's life, taking the header state and the progress
-     bar with it. The work here is two style writes against a cached
+     bar with it. The work here is a comparison or two against a cached
      measurement, which is cheaper than the bookkeeping was. */
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', measure, { passive: true });
@@ -190,13 +250,8 @@ onReady(() => {
     const wide = window.matchMedia('(min-width: 46.001rem)');
     wide.addEventListener('change', close);
 
-    // Only replace the visible mobile links once their drawer works. This
-    // keeps primary navigation available if JavaScript fails or is disabled.
-    header?.setAttribute('data-drawer-ready', '');
-
     cleanups.push(() => {
       close();
-      header?.removeAttribute('data-drawer-ready');
       drawerToggle.removeEventListener('click', open);
       drawer.removeEventListener('click', onDrawerClick);
       drawer.removeEventListener('close', onClose);

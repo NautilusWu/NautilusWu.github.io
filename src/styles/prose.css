@@ -4,8 +4,9 @@
 
 .prose {
   max-width: var(--measure);
-  font-size: var(--step-0);
-  line-height: 1.72;
+  font-family: var(--face-serif);
+  font-size: clamp(1.13rem, 1.05rem + 0.36vw, 1.3rem);
+  line-height: 1.68;
   color: var(--fg-2);
 }
 
@@ -16,25 +17,31 @@
 .prose h2,
 .prose h3,
 .prose h4 {
+  margin-top: 1.9em;
+  margin-bottom: 0.5em;
+  font-family: var(--face-serif);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
   color: var(--fg);
-  margin-top: 2.2em;
-  margin-bottom: 0.6em;
 }
 
 .prose h2 {
-  font-size: var(--step-2);
-  padding-top: 0.75em;
-  border-top: 1px solid var(--hair);
+  font-size: 1.6em;
 }
 
 .prose h3 {
-  font-size: var(--step-1);
+  font-size: 1.25em;
 }
 
+.prose h4 {
+  font-size: 1.05em;
+}
+
+/* The opening paragraph, a step up. */
 .prose > p:first-of-type {
-  font-size: var(--step-1);
-  line-height: 1.55;
-  letter-spacing: -0.011em;
+  font-size: 1.2em;
+  line-height: 1.52;
   color: var(--fg);
 }
 
@@ -57,6 +64,7 @@
 .prose a {
   color: var(--accent);
   text-decoration-color: var(--accent-line);
+  text-decoration-thickness: 2px;
 }
 
 .prose a:hover {
@@ -72,14 +80,25 @@
   margin-top: 0.35em;
 }
 
+/* A list inside a list keeps the same step, going in and coming out. */
+.prose li > :is(ul, ol) {
+  margin-block: 0.35em 0;
+}
+
+/* The book face has an italic of its own. Chinese has none, so a quotation or a
+   word in it stays upright instead of having its characters pushed over. The
+   browser follows that only for fonts it is given by name (see `--face-serif`). */
+.prose :is(blockquote, em) {
+  font-synthesis-style: none;
+}
+
 .prose blockquote {
-  margin: 1.6em 0;
-  padding: 0.2em 0 0.2em 1.4em;
-  border-left: 2px solid var(--accent-line);
-  font-family: var(--face-display);
-  font-size: var(--step-1);
+  margin: 1.8em 0;
+  padding: 0.1em 0 0.1em 1.3em;
+  border-left: 2px solid var(--ink);
+  font-size: 1.2em;
   font-style: italic;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--fg);
 }
 
@@ -92,16 +111,15 @@
 }
 
 .prose figcaption {
-  margin-top: 0.7em;
-  font-family: var(--face-mono);
-  font-size: var(--step--2);
-  letter-spacing: 0.04em;
-  color: var(--fg-4);
+  margin-top: 0.8em;
+  font-family: var(--face-sans);
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--fg-3);
 }
 
 .prose img {
   border-radius: var(--radius);
-  border: 1px solid var(--hair);
 }
 
 /* — Tables ——————————————————————————————————————————————————
@@ -118,24 +136,21 @@
 .prose table {
   width: 100%;
   border-collapse: collapse;
+  font-family: var(--face-sans);
   font-size: var(--step--1);
   font-variant-numeric: tabular-nums;
 }
 
 .prose :is(th, td) {
-  padding: 0.6em 0.9em;
+  padding: 0.65em 1em;
   text-align: left;
   border-bottom: 1px solid var(--hair);
 }
 
 .prose th {
-  font-family: var(--face-mono);
-  font-size: var(--step--2);
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--fg-4);
-  background: var(--surface-2);
+  font-weight: 650;
+  color: var(--fg);
+  background: var(--bg-sunk);
 }
 
 .prose tbody tr:last-child :is(th, td) {
@@ -145,14 +160,16 @@
 /* — Code blocks ——————————————————————————————————————————————
    Shiki is configured with two themes (astro.config.mjs) and emits both
    palettes as custom properties; this swaps them with the site theme so the
-   highlighting is correct on first paint, with no JS. */
+   highlighting is correct on first paint, with no JS. Only the colours of the
+   tokens are Shiki's. The ground is the site's own card surface: the themes
+   bring a slate blue and a stark white that belong to neither palette here. */
 
 .prose pre {
   margin: 1.8em 0;
-  padding: 1.05rem 1.15rem;
+  padding: 1.25rem 1.4rem;
   border: 1px solid var(--hair);
   border-radius: var(--radius);
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   line-height: 1.65;
   overflow-x: auto;
   tab-size: 2;
@@ -163,16 +180,64 @@
   min-width: max-content;
 }
 
-:root[data-theme='dark'] .astro-code,
-:root[data-theme='dark'] .astro-code span {
-  color: var(--shiki-dark) !important;
-  font-style: var(--shiki-dark-font-style) !important;
-  font-weight: var(--shiki-dark-font-weight) !important;
-  text-decoration: var(--shiki-dark-text-decoration) !important;
+/* Not on paper, which is white whatever the screen was. */
+@media not print {
+  :root[data-theme='dark'] .astro-code,
+  :root[data-theme='dark'] .astro-code span {
+    color: var(--shiki-dark) !important;
+    font-style: var(--shiki-dark-font-style) !important;
+    font-weight: var(--shiki-dark-font-weight) !important;
+    text-decoration: var(--shiki-dark-text-decoration) !important;
+  }
 }
 
-:root[data-theme='dark'] .astro-code {
-  background-color: var(--shiki-dark-bg) !important;
+.astro-code {
+  background-color: var(--surface) !important;
+}
+
+/* — What scrolls sideways ————————————————————————————————————
+   A shadow lies along either edge that has more behind it. Four layers: two
+   covers in the colour of the ground, which travel with the content, over two
+   shadows, which stay with the box — so a shadow only shows once its cover has
+   moved away. No script, and nothing to keep in step.
+
+   The shadows are rounded off towards the corners and stand half a pixel in.
+   Laid along the whole edge, they showed through its half-covered pixels at all
+   times and made the border look heavier at the sides. */
+
+.prose pre,
+.table-scroll {
+  --ground: var(--surface);
+
+  background-image:
+    linear-gradient(to right, var(--ground) 40%, transparent),
+    linear-gradient(to left, var(--ground) 40%, transparent),
+    radial-gradient(farthest-side at 0 50%, var(--edge-shadow), transparent),
+    radial-gradient(farthest-side at 100% 50%, var(--edge-shadow), transparent);
+  background-position:
+    0 0,
+    100% 0,
+    0.5px 0,
+    calc(100% - 0.5px) 0;
+  background-size:
+    3rem 100%,
+    3rem 100%,
+    1rem 100%,
+    1rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+
+.table-scroll {
+  --ground: var(--bg);
+}
+
+/* High-contrast colours replace the ground but not a gradient painted on it. */
+@media (forced-colors: active) {
+  .prose pre,
+  .table-scroll {
+    background-image: none;
+  }
 }
 
 /* — Footnotes ————————————————————————————————————————————————— */
@@ -180,8 +245,9 @@
 .prose .footnotes {
   margin-top: 3em;
   padding-top: 1.2em;
-  border-top: 1px solid var(--hair);
-  font-size: var(--step--1);
+  border-top: 1px solid var(--hair-2);
+  font-size: 0.82em;
+  line-height: 1.55;
   color: var(--fg-3);
 }
 
@@ -196,13 +262,20 @@
 }
 
 .prose .footnotes h2 {
-  border-top: 0;
-  padding-top: 0;
-  font-size: var(--step-0);
-  font-family: var(--face-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--fg-4);
+  font-family: var(--face-sans);
+  font-size: var(--step--1);
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--fg-2);
+}
+
+/* The mark in the text is small and raised already, and the way back is an
+   arrow: neither needs a line under it as well. */
+.prose :is([data-footnote-ref], [data-footnote-backref]) {
+  padding-inline: 0.15em;
+  text-decoration: none;
+  /* The arrow as type. Some phones would draw it as an emoji. */
+  font-variant-emoji: text;
 }
 
 /* ==========================================================================
@@ -222,29 +295,57 @@
 
 .toc {
   position: sticky;
-  top: 6.5rem;
-  max-width: 14rem;
-  font-size: var(--step--2);
-  max-height: calc(100dvh - 9rem);
+  top: calc(var(--header-h) + 1.5rem);
+  max-width: 15rem;
+  font-size: var(--step--1);
+  max-height: calc(100dvh - var(--header-h) - 4rem);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .toc h2 {
-  font-family: var(--face-mono);
-  font-size: 0.63rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--fg-3);
   margin-bottom: 0.9em;
+  font-size: inherit;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--fg);
 }
 
 .toc ol {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
-  border-left: 1px solid var(--hair);
+  border-left: 2px solid var(--hair);
+}
+
+/* The marker beside the section being read. It is one element that slides from
+   entry to entry; toc.ts writes its position and its height, the latter as a
+   scale so that moving it never touches layout. */
+.toc ol::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -2px;
+  width: 2px;
+  height: 1px;
+  background: var(--mark);
+  opacity: 0;
+  transform: translateY(var(--marker-y, 0)) scaleY(var(--marker-h, 0));
+  transform-origin: 0 0;
+  transition:
+    transform var(--dur-3) var(--ease),
+    opacity var(--dur-2) var(--ease);
+}
+
+@media (forced-colors: active) {
+  .toc ol::after {
+    background: Highlight;
+  }
+}
+
+.toc ol[data-marked]::after {
+  opacity: 1;
 }
 
 .toc li[data-depth='3'] {
@@ -254,14 +355,10 @@
 .toc a {
   display: block;
   padding: 0.32em 0 0.32em 0.85em;
-  margin-left: -1px;
-  border-left: 1px solid transparent;
   color: var(--fg-3);
   text-decoration: none;
   line-height: 1.45;
-  transition:
-    color var(--dur-1) var(--ease),
-    border-color var(--dur-1) var(--ease);
+  transition: color var(--dur-2) var(--ease);
 }
 
 .toc a:hover {
@@ -269,8 +366,7 @@
 }
 
 .toc a[aria-current='true'] {
-  color: var(--accent);
-  border-left-color: var(--accent);
+  color: var(--fg);
 }
 
 @media (max-width: 64rem) {
@@ -289,72 +385,83 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5em 1.1em;
-  font-family: var(--face-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-3);
+  gap: 0.4em 1em;
+  color: var(--fg-2);
 }
 
 .article-meta .dot {
-  width: 3px;
-  height: 3px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
-  background: var(--hair-3);
+  background: var(--fg-4);
+}
+
+/* Date and length are on lines of their own here, with nothing to divide. */
+@media (max-width: 21rem) {
+  .article-meta .dot {
+    display: none;
+  }
+}
+
+.article-page .page-hero h1 {
+  font-family: var(--face-serif);
+  font-size: clamp(2.5rem, 5.2vw, 4.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
 }
 
 /* — Prev/next pager at the end of an article — */
 
+/* Older on the left, newer on the right, each in its own half even when the
+   other is missing. */
 .pager {
+  --grid-gap: clamp(1.1rem, 1.9vw, 1.6rem);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--space-s);
-  margin-block: var(--space-xl) var(--space-2xl);
-  padding-top: var(--space-m);
-  border-top: 1px solid var(--hair);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(18rem, (100% - var(--grid-gap)) / 2)), 1fr)
+  );
+  gap: var(--grid-gap);
+  margin-bottom: var(--section-gap);
 }
 
-/* The same card surface as everywhere else. */
-.pager a {
+.pager-link {
   display: grid;
-  gap: 0.5em;
-  padding: 1.35rem 1.5rem;
-  border: 1px solid var(--hair);
-  border-radius: var(--radius);
-  background: var(--surface);
+  align-content: start;
+  gap: 0.4rem;
+  padding-block: 1.35rem 1.75rem;
+  border-block: 1px solid var(--hair-2);
+  color: inherit;
   text-decoration: none;
-  transition:
-    border-color var(--dur-2) var(--ease),
-    box-shadow var(--dur-2) var(--ease);
 }
 
-.pager a:hover {
-  border-color: var(--hair-3);
-  box-shadow: var(--shadow-hover);
+.pager-link:hover {
   color: inherit;
 }
 
-.pager .pager-dir {
-  font-family: var(--face-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
-  color: var(--fg-3);
-}
-
-.pager .pager-title {
-  font-size: var(--step-1);
-  font-weight: 620;
-  line-height: 1.3;
-  letter-spacing: -0.035em;
-  color: var(--fg);
-}
-
-.pager a:hover .pager-title {
+.pager-link:hover .pager-title {
   color: var(--accent);
 }
 
-.pager .pager-next {
+.pager-dir {
+  font-size: var(--step--1);
+  color: var(--fg-3);
+}
+
+.pager-title {
+  font-family: var(--face-serif);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--fg);
+}
+
+.pager-next {
+  grid-column: -2 / -1;
   text-align: right;
+}
+
+/* The placeholder for a missing neighbour. */
+.pager > :empty {
+  display: none;
 }

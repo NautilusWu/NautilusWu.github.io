@@ -1,0 +1,21 @@
+---
+import { quantize } from '../../lib/figures';
+
+/** AI & Machine Learning: a signal, and what is left of it in three bits. */
+const { curve, steps, levels } = quantize(258, 140);
+---
+
+<svg class="figure-art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+  <g transform="translate(42 32)">
+    {levels.map(({ y, code }) => (
+      <>
+        <path class="f-grid" d={`M0 ${y}H258`} />
+        <text class="f-text" x="-12" y={y + 3.2} text-anchor="end">
+          {code}
+        </text>
+      </>
+    ))}
+    <path class="f-mark" d={steps}></path>
+    <path class="f-line" d={curve}></path>
+  </g>
+</svg>

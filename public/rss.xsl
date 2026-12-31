@@ -13,8 +13,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title><xsl:value-of select="/rss/channel/title" /> — RSS feed</title>
         <style>
-          :root { color-scheme: light dark; --fg: #121d19; --mut: #5f6965; --hair: #e0e2dd; --bg: #fafaf6; --acc: #3c6511 }
-          @media (prefers-color-scheme: dark) { :root { --fg: #f3f5ec; --mut: #a0afa7; --hair: #293530; --bg: #14201c; --acc: #c6f18a } }
+          :root { color-scheme: light dark; --fg: #0b162e; --mut: #58637b; --hair: #dadee6; --bg: #ffffff; --acc: #1846ab }
+          @media (prefers-color-scheme: dark) { :root { --fg: #f5f7fb; --mut: #a0b1d3; --hair: #202b42; --bg: #060d1d; --acc: #a3c1fc } }
           * { box-sizing: border-box }
           body { margin: 0; padding: 4rem 1.5rem; background: var(--bg); color: var(--fg);
                  font: 16px/1.65 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif }
@@ -22,7 +22,7 @@
           h1 { font-size: 1.9rem; letter-spacing: -0.02em; margin: 0 0 .4rem }
           .sub { color: var(--mut); margin: 0 0 2rem }
           .banner { padding: 1rem 1.1rem; border: 1px solid var(--hair); border-left: 2px solid var(--acc);
-                    border-radius: 0 10px 10px 0; margin-bottom: 2.5rem; font-size: .92rem; color: var(--mut) }
+                    border-radius: 0 4px 4px 0; margin-bottom: 2.5rem; font-size: .92rem; color: var(--mut) }
           code { font-family: ui-monospace, Menlo, monospace; font-size: .86em; color: var(--fg) }
           article { padding: 1.4rem 0; border-top: 1px solid var(--hair) }
           h2 { font-size: 1.15rem; margin: 0 0 .3rem; letter-spacing: -0.01em }

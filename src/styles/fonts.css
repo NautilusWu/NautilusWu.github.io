@@ -1,0 +1,60 @@
+/* ==========================================================================
+   Fonts — what the text is set in until Inter and JetBrains Mono arrive
+   --------------------------------------------------------------------------
+   On a first visit over a slow connection the page is readable before its
+   fonts have downloaded, in a system font. If that font is not the same width,
+   the text takes a different number of lines, and the whole page jumps when
+   the real one takes over.
+
+   So each stand-in is a system font scaled to take up the same room. Astro can
+   generate these, but gives one number for a whole family: 107% for Inter,
+   which makes every heading a tenth too wide, because Inter is drawn narrower
+   the larger it is set (it has an optical size) and Arial is not. That is
+   switched off in astro.config.mjs (`optimizedFallbacks`), and these take its
+   place: one for text, one for headings, matched to the bold cut.
+
+   `size-adjust` is the ratio of the two fonts' widths over this site's own
+   text; the two overrides are the web font's ascent and descent divided by it.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Inter stand-in';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 100 549;
+  size-adjust: 105%;
+  ascent-override: 92.3%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter stand-in';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 550 900;
+  size-adjust: 97%;
+  ascent-override: 99.9%;
+  descent-override: 24.9%;
+  line-gap-override: 0%;
+}
+
+/* A monospaced font has one width, so these are exact: Menlo for Apple,
+   Consolas for Windows. Elsewhere the generic `monospace` is close enough. */
+@font-face {
+  font-family: 'JetBrains Mono stand-in';
+  src: local('Menlo Regular'), local('Menlo-Regular');
+  font-weight: 100 800;
+  size-adjust: 99.7%;
+  ascent-override: 102.3%;
+  descent-override: 30.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono stand-in for Windows';
+  src: local('Consolas');
+  font-weight: 100 800;
+  size-adjust: 109.1%;
+  ascent-override: 93.5%;
+  descent-override: 27.5%;
+  line-gap-override: 0%;
+}

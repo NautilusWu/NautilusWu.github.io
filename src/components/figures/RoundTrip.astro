@@ -1,0 +1,37 @@
+---
+/**
+ * Full-Stack Development: one request, as a sequence diagram. Time runs down, and
+ * what is marked is the part somebody waits for.
+ */
+const lanes = [
+  { x: 34, name: 'browser' },
+  { x: 160, name: 'api' },
+  { x: 286, name: 'database' },
+];
+const [browser, api, database] = lanes.map(({ x }) => x);
+
+/** An arrow from one lane to another, stopping short of the bar on it. */
+const arrow = (from: number, to: number, y: number) => {
+  const way = Math.sign(to - from);
+  const end = to - way * 5;
+  return `M${from + way * 4} ${y}H${end}M${end - way * 5} ${y - 3.5}L${end} ${y}L${end - way * 5} ${y + 3.5}`;
+};
+---
+
+<svg class="figure-art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+  {lanes.map(({ x, name }) => (
+    <>
+      <text class="f-text" x={x} y="25" text-anchor="middle">
+        {name}
+      </text>
+      <path class="f-grid" d={`M${x} 36V182`} />
+    </>
+  ))}
+  <path class="f-fill" d={`M${api - 4} 68h8v78h-8ZM${database - 4} 92h8v30h-8Z`}></path>
+  <path class="f-fill-mark" d={`M${browser - 4} 54h8v106h-8Z`}></path>
+  <path class="f-line is-thin" d={arrow(browser, api, 68) + arrow(api, database, 92)}></path>
+  <path
+    class="f-line is-thin is-back"
+    d={arrow(database, api, 122) + arrow(api, browser, 146)}
+  ></path>
+</svg>

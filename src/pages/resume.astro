@@ -4,10 +4,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import Section from '../components/Section.astro';
 import Entry from '../components/Entry.astro';
-import TagList from '../components/TagList.astro';
+import Career from '../components/Career.astro';
 import Icon from '../components/Icon.astro';
 import { profile, contact, pages, education, experienceGroups, awards, skills } from '../data/site';
-import { formatPeriod, rolesOf } from '../lib/experience';
+import { rolesOf } from '../lib/experience';
 
 /* The whole resume on one page: education, every role in full, honours, and
    tools. Deliberately no PDF download — the file is shared on request only. */
@@ -19,7 +19,7 @@ const groups = experienceGroups
 
 /* Sections number themselves, so adding or emptying one never leaves a gap. */
 let section = 0;
-const nextIndex = () => String(++section).padStart(2, '0');
+const nextIndex = () => ++section;
 ---
 
 <BaseLayout title="Resume" class="resume-page" description={page.description}>
@@ -30,25 +30,38 @@ const nextIndex = () => String(++section).padStart(2, '0');
     title={profile.name}
     lede={page.lede}
   >
-    <div class="hero-actions no-print" data-reveal style="--reveal-delay:120ms">
-      <a class="btn btn-quiet" href={`mailto:${contact.email}`}>
+    <div class="hero-actions no-print">
+      <a class="btn" href={`mailto:${contact.email}`}>
         <Icon name="mail" />
         {contact.email}
       </a>
     </div>
 
     <p class="resume-print-contact">{contact.email}</p>
+
+    <Career slot="plot" />
   </PageHeader>
 
   <Section title="Education" index={nextIndex()} label="Degrees" id="education">
-    <ul class="glance schools">
+    <ul class="schools">
       {education.map((item) => (
-        <li class="glance-school" data-reveal>
-          {/* Decorative: the school is named right beside it. */}
-          <Image class="school-seal" src={item.seal} alt="" width={48} height={48} />
+        <li class="school" data-reveal>
+          {/* Decorative: the school is named right beside it. Drawn once at
+              build time, at the size it is shown and twice that: as SVG the two
+              seals are 130 kB of fine line work for the browser to trace. */}
+          <Image
+            class="school-seal"
+            src={item.seal}
+            alt=""
+            width={96}
+            height={96}
+            layout="fixed"
+            format="webp"
+            quality={80}
+          />
           <span>
             <strong>{item.degree}</strong>
-            <span class="glance-meta">
+            <span class="school-meta">
               {item.school} · {item.period}
               {item.gpa && ` · GPA ${item.gpa}`}
             </span>
@@ -59,27 +72,27 @@ const nextIndex = () => String(++section).padStart(2, '0');
   </Section>
 
   {groups.map((group) => (
-    <Section title={group.title} index={nextIndex()} label={group.label} id={group.kind}>
+    <Section
+      title={group.title}
+      index={nextIndex()}
+      label={group.label}
+      id={group.kind}
+      ground={group.kind === 'teaching' ? 'tint' : 'page'}
+    >
       <div class="entries">
         {group.roles.map((role) => (
-          <Entry
-            title={role.role}
-            subtitle={role.org}
-            period={formatPeriod(role)}
-            place={role.location}
-            bullets={role.bullets}
-          />
+          <Entry role={role} />
         ))}
       </div>
     </Section>
   ))}
 
   <Section title="Honours" index={nextIndex()} label="Recognition" id="honours">
-    <ul class="glance">
+    <ul class="honours">
       {awards.map((award) => (
         <li data-reveal>
           <strong>{award.title}</strong>
-          <span class="glance-meta">
+          <span>
             {award.org} · {award.year}
           </span>
         </li>
@@ -87,71 +100,18 @@ const nextIndex = () => String(++section).padStart(2, '0');
     </ul>
   </Section>
 
-  <Section title="Methods and tools" index={nextIndex()} label="Toolkit" id="skills">
-    <div class="deflist">
+  <Section title="Methods and tools" index={nextIndex()} label="Toolkit" id="skills" ground="field">
+    <div class="toolkit">
       {skills.map((group) => (
-        <div class="defrow" data-reveal>
-          <span class="defkey">{group.group}</span>
-          <span class="defval">
-            <TagList items={group.items} />
-          </span>
+        <div class="toolkit-group" data-reveal>
+          <h3>{group.group}</h3>
+          <ul>
+            {group.items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
         </div>
       ))}
     </div>
   </Section>
 </BaseLayout>
-
-<style>
-  .resume-print-contact {
-    display: none;
-  }
-
-  .schools {
-    gap: 1.1em;
-  }
-
-  .glance-school {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0.9em;
-  }
-
-  /* White disc behind each seal: the UC Irvine seal is thin blue line work
-     on a transparent ground and would vanish on the dark theme. */
-  .school-seal {
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 2px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 0 1px var(--hair-2);
-  }
-
-  @media print {
-    :global(.resume-page .page-hero-body) {
-      padding-block: 0 14pt;
-    }
-
-    :global(.resume-page .page-hero h1) {
-      font-size: 22pt;
-      margin-block: 5pt 8pt;
-    }
-
-    :global(.resume-page .page-hero-lede) {
-      font-size: 10pt;
-      line-height: 1.45;
-      max-width: none;
-    }
-
-    :global(.resume-page .section) {
-      break-inside: auto;
-    }
-
-    .resume-print-contact {
-      display: block;
-      margin-block: 8pt 0;
-      font-size: 9pt;
-    }
-  }
-</style>

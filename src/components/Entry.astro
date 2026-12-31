@@ -1,37 +1,34 @@
 ---
+import { figuresIn, formatPeriod, type Role } from '../lib/experience';
+
 /**
- * One role on /resume: dates and place alongside, then the title, who it
- * was with, and what was done there.
+ * One role on /resume: what it was, where, and when on one side of the axis, and
+ * what was done there on the other.
  */
 interface Props {
-  title: string;
-  /** The organisation, shown under the title. */
-  subtitle?: string;
-  period: string;
-  /** Where — a city, or "Remote". */
-  place?: string;
-  bullets?: readonly string[];
+  role: Role;
 }
 
-const { title, subtitle, period, place, bullets = [] } = Astro.props;
+const { role } = Astro.props;
 ---
 
 <article class="entry" data-reveal>
-  <div class="entry-meta">
-    <span class="entry-period">{period}</span>
-    {place && <span>{place}</span>}
+  <div class="entry-head">
+    <h3>{role.role}</h3>
+    <p class="entry-subtitle">{role.org}</p>
+    <p class="entry-meta">
+      <span class="entry-period">{formatPeriod(role)}</span>
+      <span>{role.location}</span>
+    </p>
   </div>
 
-  <div class="entry-body">
-    <h3>{title}</h3>
-    {subtitle && <p class="entry-subtitle">{subtitle}</p>}
-
-    {bullets.length > 0 && (
-      <ul>
-        {bullets.map((bullet) => (
-          <li>{bullet}</li>
-        ))}
-      </ul>
-    )}
-  </div>
+  <ul class="entry-body">
+    {role.bullets.map((bullet) => (
+      <li>
+        {figuresIn(bullet).map(({ text, figure }) =>
+          figure ? <b class="figure">{text}</b> : text,
+        )}
+      </li>
+    ))}
+  </ul>
 </article>
